@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#FCFBF9">
+<title>블루메베이글 공지 관리</title>
+<style>
+:root {
+  --bg: #FCFBF9;
+  --surface: #FFFFFF;
+  --subtle: #F4F1EC;
+  --ink: #181615;
+  --ink-muted: #76706A;
+  --accent: #D95427;
+  --accent-ink: #FFFFFF;
+  --holiday: #E61938;
+  --line: rgba(24, 22, 21, 0.09);
+  --ok: #1E7A44;
+  --font: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121110;
+    --surface: #1B1917;
+    --subtle: #24211E;
+    --ink: #F5F2EE;
+    --ink-muted: #9E9790;
+    --accent: #EA6638;
+    --accent-ink: #FFFFFF;
+    --line: rgba(245, 242, 238, 0.1);
+    --ok: #5AD18B;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+}
+.wrap {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 20px 16px calc(40px + env(safe-area-inset-bottom));
+}
+
+/* Header */
+.top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.eyebrow {
+  margin: 0 0 2px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+h1 {
+  margin: 0;
+  font-size: 1.28rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+.home-link {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-decoration: none;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 2px rgba(24, 22, 21, 0.03);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+h2 {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.preview-state {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--subtle);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.preview-state.is-on { background: rgba(217, 84, 39, 0.12); color: var(--accent); }
+.preview-state.is-auto { background: rgba(30, 122, 68, 0.12); color: var(--ok); }
+.preview-state.is-hold { background: rgba(230, 25, 56, 0.1); color: var(--holiday); }
+
+/* Preview */
+.preview-shell {
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--bg);
+}
+.mock-tagline {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  letter-spacing: -0.02em;
+}
+.preview-off {
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  padding: 10px 11px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-align: center;
+  background: var(--subtle);
+}
+
+/* Site notice banner (same design as blumebagel.com) */
+.notice-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(217, 84, 39, 0.08);
+  border: 1px solid rgba(217, 84, 39, 0.22);
+}
+.notice-bar.is-holiday {
+  background: rgba(230, 25, 56, 0.08);
+  border-color: rgba(230, 25, 56, 0.26);
+}
+.notice-badge {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--accent);
+  color: #FFFFFF;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.notice-bar.is-holiday .notice-badge {
+  background: #E61938;
+}
+.notice-text {
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(0.73rem, 3.2vw, 0.8rem);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.notice-text.is-placeholder {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+@media (prefers-color-scheme: dark) {
+  .notice-bar { background: rgba(234, 102, 56, 0.14); border-color: rgba(234, 102, 56, 0.3); }
+  .notice-bar.is-holiday { background: rgba(230, 25, 56, 0.16); border-color: rgba(230, 25, 56, 0.35); }
+}
+
+/* Form */
+.field { margin-top: 16px; }
+.label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 800;
+  margin-bottom: 7px;
+  letter-spacing: -0.02em;
+}
+.label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.label-row .label { margin-bottom: 0; }
+input[type="text"], input[type="password"] {
+  width: 100%;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input[type="text"]:focus, input[type="password"]:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(217, 84, 39, 0.14);
+}
+input::placeholder { color: var(--ink-muted); opacity: 0.7; font-weight: 500; }
+.hint {
+  margin: 7px 0 0;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+}
+.count {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.count.is-over { color: var(--holiday); }
+.hint.is-warn { color: var(--holiday); font-weight: 600; }
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.toggle-row .label { margin-bottom: 3px; font-size: 0.95rem; }
+.toggle-row .hint { margin-top: 0; }
+.switch { position: relative; display: inline-block; width: 52px; height: 30px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+  position: absolute;
+  inset: 0;
+  background: #D9D3CC;
+  border-radius: 999px;
+  transition: background 0.2s;
+  cursor: pointer;
+}
+.slider::before {
+  content: "";
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  left: 3px;
+  top: 3px;
+  background: #FFFFFF;
+  border-radius: 50%;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.switch input:checked + .slider { background: var(--accent); }
+.switch input:checked + .slider::before { transform: translateX(22px); }
+.switch input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  background: var(--subtle);
+  padding: 4px;
+  border-radius: 12px;
+}
+.seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  padding: 10px 4px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.seg-btn.is-active { background: var(--accent); color: #FFFFFF; }
+.seg-btn[data-type="holiday"].is-active { background: var(--holiday); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  padding: 8px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.chip:active { background: var(--subtle); }
+.chip.is-selected { border-color: var(--accent); color: var(--accent); }
+
+.save-btn {
+  width: 100%;
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font);
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+  padding: 15px;
+  border-radius: 13px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(217, 84, 39, 0.25);
+  margin-top: 2px;
+}
+.save-btn:active { transform: translateY(1px); }
+.save-btn:disabled { opacity: 0.6; cursor: wait; }
+
+.result {
+  margin-top: 10px;
+  padding: 12px 13px;
+  border-radius: 11px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.result.success { background: rgba(30, 122, 68, 0.1); border: 1px solid rgba(30, 122, 68, 0.25); color: #155C33; }
+.result.error { background: rgba(230, 25, 56, 0.08); border: 1px solid rgba(230, 25, 56, 0.25); color: #B3122B; }
+@media (prefers-color-scheme: dark) {
+  .result.success { color: #7EE0A6; }
+  .result.error { color: #FF8A9D; }
+}
+
+/* Settings */
+details.settings summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+details.settings summary::-webkit-details-marker { display: none; }
+.summary-left { display: inline-flex; align-items: center; gap: 7px; }
+.chev { font-size: 0.7rem; color: var(--ink-muted); transition: transform 0.2s; }
+details.settings[open] .chev { transform: rotate(90deg); }
+.token-state {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--subtle);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.token-state.is-connected { background: rgba(30, 122, 68, 0.12); color: var(--ok); }
+.settings-body { margin-top: 14px; }
+.token-row { display: flex; gap: 6px; }
+.token-row input { flex: 1; min-width: 0; }
+.ghost-btn {
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0 12px;
+  border-radius: 11px;
+  cursor: pointer;
+}
+.settings-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.secondary-btn {
+  border: 0;
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font);
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 10px 15px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.text-btn {
+  border: 0;
+  background: transparent;
+  font-family: var(--font);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 8px 2px;
+}
+.text-btn.danger { color: var(--holiday); }
+.howto {
+  margin-top: 16px;
+  padding: 12px 13px;
+  border-radius: 11px;
+  background: var(--subtle);
+}
+.howto-title {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.howto ol {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  line-height: 1.65;
+}
+.howto li b { color: var(--ink); font-weight: 700; }
+.howto a { color: var(--accent); font-weight: 700; }
+
+.foot {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 8px);
+  background: #181615;
+  color: #FFFFFF;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 50;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">BLUME BAGEL</p>
+      <h1>공지·품절 배너 관리</h1>
+    </div>
+    <a class="home-link" href="https://blumebagel.com/" target="_blank" rel="noopener">홈페이지 보기 ↗</a>
+  </header>
+
+  <section class="card" aria-label="홈페이지 배너 미리보기">
+    <div class="card-head">
+      <h2>홈페이지 미리보기</h2>
+      <span class="preview-state" id="previewState">꺼짐</span>
+    </div>
+    <div class="preview-shell">
+      <p class="mock-tagline">제주공항 근처 수제 베이글 · 수제 크림치즈 전문점</p>
+      <div class="notice-bar" id="noticeBar">
+        <span class="notice-badge" id="noticeBadge">당일 품절</span>
+        <span class="notice-text" id="noticeText"></span>
+      </div>
+      <div class="preview-off" id="previewOff" hidden>지금은 공지가 꺼져 있어 배너가 표시되지 않아요</div>
+    </div>
+    <p class="hint" id="previewHint"></p>
+  </section>
+
+  <section class="card" aria-label="공지 설정">
+    <div class="toggle-row">
+      <div>
+        <p class="label" id="activeLabel">공지 배너 표시</p>
+        <p class="hint" id="toggleSub">켜면 홈페이지 상단에 바로 표시돼요.</p>
+      </div>
+      <label class="switch" aria-labelledby="activeLabel">
+        <input type="checkbox" id="active">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="field">
+      <p class="label" id="typeLabel">유형</p>
+      <div class="seg" role="group" aria-labelledby="typeLabel">
+        <button type="button" class="seg-btn is-active" data-type="soldout" aria-pressed="true">당일 품절</button>
+        <button type="button" class="seg-btn" data-type="holiday" aria-pressed="false">임시 휴무</button>
+        <button type="button" class="seg-btn" data-type="notice" aria-pressed="false">일반 공지</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="badge">배지 문구</label>
+      <input id="badge" type="text" maxlength="12" placeholder="당일 품절" autocomplete="off">
+      <p class="hint">유형을 고르면 자동으로 채워지고, 직접 수정할 수 있어요.</p>
+    </div>
+
+    <div class="field">
+      <div class="label-row">
+        <label class="label" for="text">공지 내용</label>
+        <span class="count" id="textCount">0자</span>
+      </div>
+      <input id="text" type="text" maxlength="60" placeholder="예: 본점 · 시오(소금) 베이글 품절" autocomplete="off">
+      <p class="hint" id="textHint">한 줄 권장 25자 이내 · 길면 끝이 …로 잘려요.</p>
+    </div>
+
+    <div class="field">
+      <p class="label">빠른 문구</p>
+      <div class="chips" id="quickChips"></div>
+    </div>
+  </section>
+
+  <section aria-label="저장">
+    <button type="button" class="save-btn" id="saveBtn">저장하고 홈페이지에 반영하기</button>
+    <div class="result" id="result" role="status" aria-live="polite" hidden></div>
+  </section>
+
+  <details class="card settings" id="settings">
+    <summary>
+      <span class="summary-left"><span class="chev">▶</span><span>GitHub 연결 설정</span></span>
+      <span class="token-state" id="tokenState">토큰 미설정</span>
+    </summary>
+    <div class="settings-body">
+      <p class="hint" style="margin-top:0;">처음 한 번만 설정하면 돼요. 토큰은 이 휴대폰 브라우저에만 저장됩니다.</p>
+      <label class="label" for="tokenInput" style="margin-top:12px;">GitHub 토큰 (Fine-grained PAT)</label>
+      <div class="token-row">
+        <input id="tokenInput" type="password" placeholder="github_pat_..." autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" class="ghost-btn" id="toggleToken">보기</button>
+      </div>
+      <div class="settings-actions">
+        <button type="button" class="secondary-btn" id="saveTokenBtn">토큰 저장</button>
+        <button type="button" class="text-btn danger" id="clearTokenBtn">저장된 토큰 삭제</button>
+      </div>
+      <div class="howto">
+        <p class="howto-title">토큰 발급 방법 (최초 1회)</p>
+        <ol>
+          <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 새 토큰 만들기</a> 열기 (blumebagel 계정으로 로그인)</li>
+          <li>Token name: 아무 이름 (예: <b>blume-admin</b>)</li>
+          <li>Repository access → <b>Only select repositories</b> → <b>blumebagel/blumebagel.github.io</b></li>
+          <li>Permissions → Repository permissions → <b>Contents: Read and write</b> 하나만 설정</li>
+          <li>Generate token → 나온 토큰 복사 → 위 칸에 붙여넣고 저장</li>
+        </ol>
+      </div>
+    </div>
+  </details>
+
+  <footer class="foot">blumebagel.com 공지 관리 페이지 · 검색에 노출되지 않습니다</footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var REPO = "blumebagel/blumebagel.github.io";
+  var FILE_PATH = "notice.json";
+  var API_URL = "https://api.github.com/repos/" + REPO + "/contents/" + FILE_PATH;
+  var TOKEN_KEY = "blume_admin_gh_token";
+
+  var TYPE_INFO = {
+    soldout: {
+      badge: "당일 품절",
+      chips: ["본점 · 전 메뉴 마감", "본점 · 시오(소금) 베이글 품절", "본점 · 버터롤 베이글 품절"]
+    },
+    holiday: {
+      badge: "임시 휴무",
+      chips: ["오늘 본점 임시 휴무입니다", "오늘 노형점 임시 휴무입니다", "본점 내부 정비로 임시 휴무입니다"]
+    },
+    notice: {
+      badge: "공지",
+      chips: ["오늘 본점 전 메뉴 조기 마감되었습니다", "오늘은 재료 소진으로 조기 마감합니다", "씨앗 호떡 베이글 입고되었습니다"]
+    }
+  };
+  var CLOSED_NOTICE = {
+    badge: "영업 안내",
+    text: "지금은 영업종료시간입니다 (매일 09:00–18:00)"
+  };
+  var RECOMMENDED_LEN = 25;
+
+  var state = { active: false, type: "soldout", badge: "당일 품절", text: "" };
+
+  var el = {
+    bar: document.getElementById("noticeBar"),
+    badge: document.getElementById("noticeBadge"),
+    text: document.getElementById("noticeText"),
+    off: document.getElementById("previewOff"),
+    previewState: document.getElementById("previewState"),
+    previewHint: document.getElementById("previewHint"),
+    active: document.getElementById("active"),
+    toggleSub: document.getElementById("toggleSub"),
+    segBtns: Array.prototype.slice.call(document.querySelectorAll(".seg-btn")),
+    badgeInput: document.getElementById("badge"),
+    textInput: document.getElementById("text"),
+    textCount: document.getElementById("textCount"),
+    textHint: document.getElementById("textHint"),
+    chips: document.getElementById("quickChips"),
+    saveBtn: document.getElementById("saveBtn"),
+    result: document.getElementById("result"),
+    settings: document.getElementById("settings"),
+    tokenState: document.getElementById("tokenState"),
+    tokenInput: document.getElementById("tokenInput"),
+    toggleTokenBtn: document.getElementById("toggleToken"),
+    saveTokenBtn: document.getElementById("saveTokenBtn"),
+    clearTokenBtn: document.getElementById("clearTokenBtn"),
+    toast: document.getElementById("toast")
+  };
+
+  /* ---------- helpers ---------- */
+  function kstNow() {
+    return new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
+  }
+  function isClosedHours() {
+    var k = kstNow();
+    var mins = k.getHours() * 60 + k.getMinutes();
+    return mins < 9 * 60 || mins >= 18 * 60;
+  }
+  function charCount(s) {
+    return Array.from(s).length;
+  }
+  function b64Encode(str) {
+    var bytes = new TextEncoder().encode(str);
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function getToken() {
+    try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; }
+  }
+  function setToken(t) {
+    try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {}
+  }
+  function removeToken() {
+    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+  }
+  function maskToken(t) {
+    if (!t) return "";
+    return t.length <= 8 ? "••••" : "••••" + t.slice(-4);
+  }
+  var toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove("show"); }, 2200);
+  }
+  function showResult(kind, msg) {
+    el.result.hidden = false;
+    el.result.className = "result " + kind;
+    el.result.textContent = msg;
+  }
+  function hideResult() {
+    el.result.hidden = true;
+    el.result.textContent = "";
+  }
+
+  /* ---------- render ---------- */
+  function renderPreview() {
+    var closedNow = isClosedHours();
+    var hasText = state.text.trim() !== "";
+    var showBar = false, holiday = false, badge = "", text = "", placeholder = false;
+
+    if (state.active) {
+      showBar = true;
+      holiday = state.type === "holiday";
+      badge = state.badge.trim() || TYPE_INFO[state.type].badge;
+      if (hasText) {
+        text = state.text.trim();
+      } else {
+        text = "공지 내용을 입력해 주세요";
+        placeholder = true;
+      }
+    } else if (closedNow) {
+      showBar = true;
+      badge = CLOSED_NOTICE.badge;
+      text = CLOSED_NOTICE.text;
+    }
+
+    el.bar.style.display = showBar ? "flex" : "none";
+    el.off.hidden = showBar;
+    el.bar.classList.toggle("is-holiday", holiday);
+    el.badge.textContent = badge;
+    el.text.textContent = text;
+    el.text.classList.toggle("is-placeholder", placeholder);
+
+    el.previewState.classList.remove("is-on", "is-auto", "is-hold");
+    if (showBar && state.active && hasText) {
+      el.previewState.textContent = holiday ? "임시 휴무 표시" : "공지 켜짐";
+      el.previewState.classList.add(holiday ? "is-hold" : "is-on");
+      el.previewHint.textContent = "저장하면 홈페이지 상단에 이 배너가 표시돼요.";
+    } else if (showBar && state.active && !hasText) {
+      el.previewState.textContent = "내용 필요";
+      el.previewState.classList.add("is-hold");
+      el.previewHint.textContent = "공지 내용을 입력해야 홈페이지에 표시돼요.";
+    } else if (showBar && closedNow) {
+      el.previewState.textContent = "자동 표시";
+      el.previewState.classList.add("is-auto");
+      el.previewHint.textContent = "지금은 영업시간(09:00–18:00) 외라 공지를 꺼도 '영업 안내' 배너가 자동으로 표시돼요. 사장님 공지를 켜면 그 공지가 우선 표시돼요.";
+    } else {
+      el.previewState.textContent = "꺼짐";
+      el.previewHint.textContent = "지금은 영업시간이라 공지를 끄면 배너가 표시되지 않아요. (영업시간 외에는 '지금은 영업종료시간입니다' 안내가 자동 표시돼요)";
+    }
+  }
+
+  function renderCount() {
+    var n = charCount(state.text.trim());
+    el.textCount.textContent = n + "자";
+    if (n > RECOMMENDED_LEN) {
+      el.textCount.classList.add("is-over");
+      el.textHint.textContent = RECOMMENDED_LEN + "자 초과 · 홈페이지에서 끝이 …로 잘릴 수 있어요.";
+      el.textHint.classList.add("is-warn");
+    } else {
+      el.textCount.classList.remove("is-over");
+      el.textHint.textContent = "한 줄 권장 " + RECOMMENDED_LEN + "자 이내 · 길면 끝이 …로 잘려요.";
+      el.textHint.classList.remove("is-warn");
+    }
+  }
+
+  function renderChips() {
+    var chips = TYPE_INFO[state.type].chips;
+    el.chips.innerHTML = "";
+    chips.forEach(function (phrase) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = phrase;
+      if (state.text.trim() === phrase) b.classList.add("is-selected");
+      b.addEventListener("click", function () {
+        state.text = phrase;
+        el.textInput.value = phrase;
+        renderForm();
+      });
+      el.chips.appendChild(b);
+    });
+  }
+
+  function renderForm() {
+    el.active.checked = state.active;
+    el.toggleSub.textContent = state.active
+      ? "켜짐 · 저장하면 홈페이지에 공지가 표시돼요."
+      : "꺼짐 · 영업시간 외에는 '영업 안내' 배너가 자동으로 표시돼요.";
+    el.segBtns.forEach(function (b) {
+      var on = b.getAttribute("data-type") === state.type;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    el.badgeInput.value = state.badge;
+    el.textInput.value = state.text;
+    renderCount();
+    renderChips();
+    renderPreview();
+  }
+
+  function renderTokenState() {
+    var t = getToken();
+    if (t) {
+      el.tokenState.textContent = "연결됨 " + maskToken(t);
+      el.tokenState.classList.add("is-connected");
+    } else {
+      el.tokenState.textContent = "토큰 미설정";
+      el.tokenState.classList.remove("is-connected");
+    }
+  }
+
+  /* ---------- events ---------- */
+  el.active.addEventListener("change", function () {
+    state.active = el.active.checked;
+    renderForm();
+  });
+
+  el.segBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var nextType = b.getAttribute("data-type");
+      if (!TYPE_INFO[nextType] || nextType === state.type) return;
+      var prevDefault = TYPE_INFO[state.type].badge;
+      var nextDefault = TYPE_INFO[nextType].badge;
+      if (!state.badge.trim() || state.badge.trim() === prevDefault) {
+        state.badge = nextDefault;
+      }
+      state.type = nextType;
+      renderForm();
+    });
+  });
+
+  el.badgeInput.addEventListener("input", function () {
+    state.badge = el.badgeInput.value;
+    renderPreview();
+  });
+
+  el.textInput.addEventListener("input", function () {
+    state.text = el.textInput.value;
+    renderCount();
+    renderChips();
+    renderPreview();
+  });
+
+  /* ---------- token ---------- */
+  el.toggleTokenBtn.addEventListener("click", function () {
+    var showing = el.tokenInput.type === "text";
+    el.tokenInput.type = showing ? "password" : "text";
+    el.toggleTokenBtn.textContent = showing ? "보기" : "가리기";
+  });
+
+  el.saveTokenBtn.addEventListener("click", function () {
+    var v = el.tokenInput.value.trim();
+    if (!v) {
+      showToast("토큰을 붙여넣어 주세요");
+      el.tokenInput.focus();
+      return;
+    }
+    if (/\s/.test(v)) {
+      showToast("토큰에 공백이 있어요. 다시 확인해 주세요");
+      return;
+    }
+    setToken(v);
+    el.tokenInput.value = "";
+    el.tokenInput.type = "password";
+    el.toggleTokenBtn.textContent = "보기";
+    renderTokenState();
+    showToast("토큰이 저장되었어요");
+  });
+
+  el.clearTokenBtn.addEventListener("click", function () {
+    removeToken();
+    renderTokenState();
+    showToast("저장된 토큰을 삭제했어요");
+  });
+
+  /* URL의 #token=... (또는 ?token=...) 으로 들어오면 자동 저장 후 주소창에서 제거 */
+  (function ingestTokenFromUrl() {
+    var token = "";
+    try {
+      var url = new URL(location.href);
+      if (url.hash && url.hash.length > 1) {
+        var hp = new URLSearchParams(url.hash.slice(1));
+        if (hp.get("token")) token = hp.get("token");
+      }
+      if (url.searchParams.get("token")) token = token || url.searchParams.get("token");
+      if (!token) return;
+      setToken(token.trim());
+      url.hash = "";
+      url.searchParams.delete("token");
+      try { history.replaceState(null, document.title, url.pathname + (url.search || "")); } catch (e) {}
+      showToast("토큰이 저장되었어요");
+    } catch (e) {}
+  })();
+
+  /* ---------- GitHub API ---------- */
+  function authHeaders(token) {
+    return {
+      "Authorization": "Bearer " + token,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28"
+    };
+  }
+  function ghError(status) {
+    if (status === 401) return "토큰이 유효하지 않아요. 아래 설정에서 토큰을 다시 확인해 주세요.";
+    if (status === 403) return "권한이 부족해요. 토큰에 blumebagel/blumebagel.github.io 저장소의 Contents: Read and write 권한이 있는지 확인해 주세요.";
+    if (status === 404) return "저장소를 찾을 수 없어요. 토큰의 Repository access에 blumebagel/blumebagel.github.io가 포함됐는지 확인해 주세요.";
+    if (status === 422) return "저장 요청이 거부됐어요. 잠시 후 다시 시도해 주세요.";
+    return "저장에 실패했어요 (HTTP " + status + "). 잠시 후 다시 시도해 주세요.";
+  }
+  function commitMessage(p) {
+    var msg = p.active ? "공지 업데이트: " + p.badge + " - " + p.text : "공지 끄기";
+    return msg.slice(0, 120);
+  }
+
+  function putNotice(token, payload) {
+    var content = b64Encode(JSON.stringify(payload, null, 2) + "\n");
+    var message = commitMessage(payload);
+    var attempt = 0;
+
+    function next() {
+      return fetch(API_URL + "?t=" + Date.now(), {
+        method: "GET",
+        cache: "no-store",
+        headers: authHeaders(token)
+      }).then(function (g) {
+        if (g.ok) {
+          return g.json().then(function (d) { return d.sha; });
+        }
+        if (g.status === 404) return null; // 아직 파일이 없는 경우
+        throw new Error(ghError(g.status));
+      }).then(function (sha) {
+        var body = { message: message, content: content };
+        if (sha) body.sha = sha;
+        return fetch(API_URL, {
+          method: "PUT",
+          cache: "no-store",
+          headers: Object.assign({ "Content-Type": "application/json" }, authHeaders(token)),
+          body: JSON.stringify(body)
+        });
+      }).then(function (p) {
+        if (p.ok) return p.json();
+        if (p.status === 409 && attempt === 0) {
+          attempt++;
+          return next(); // 최신 sha 다시 조회 후 한 번 재시도
+        }
+        throw new Error(ghError(p.status));
+      });
+    }
+    return next();
+  }
+
+  function setSaving(saving) {
+    el.saveBtn.disabled = saving;
+    el.saveBtn.textContent = saving ? "반영 중..." : "저장하고 홈페이지에 반영하기";
+  }
+
+  el.saveBtn.addEventListener("click", function () {
+    var token = getToken();
+    if (!token) {
+      showResult("error", "먼저 아래 'GitHub 연결 설정'에서 토큰을 저장해 주세요.");
+      el.settings.open = true;
+      el.settings.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    var payload = {
+      active: state.active,
+      type: state.type,
+      badge: state.badge.trim() || TYPE_INFO[state.type].badge,
+      text: state.text.trim()
+    };
+    if (payload.active && !payload.text) {
+      showResult("error", "공지 내용을 입력해 주세요.");
+      el.textInput.focus();
+      return;
+    }
+    hideResult();
+    setSaving(true);
+    putNotice(token, payload).then(function () {
+      state.badge = payload.badge;
+      state.text = payload.text;
+      renderForm();
+      showResult("success", "반영 요청 완료! 약 30초~1분 뒤 홈페이지에 적용됩니다");
+    }).catch(function (err) {
+      var msg = (err && err.message) ? err.message : "";
+      if (!msg || !/[\uAC00-\uD7AF]/.test(msg)) {
+        msg = "네트워크 연결을 확인하고 다시 시도해 주세요.";
+      }
+      showResult("error", msg);
+      if (/토큰|권한|저장소/.test(msg)) {
+        el.settings.open = true;
+      }
+    }).then(function () {
+      setSaving(false);
+    });
+  });
+
+  /* ---------- load current notice ---------- */
+  function loadLiveNotice() {
+    return fetch("/notice.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (d) {
+        state.active = d && d.active === true;
+        state.type = (d && TYPE_INFO[d.type]) ? d.type : "soldout";
+        state.badge = (d && typeof d.badge === "string" && d.badge.trim())
+          ? d.badge
+          : TYPE_INFO[state.type].badge;
+        state.text = (d && typeof d.text === "string") ? d.text : "";
+        renderForm();
+      })
+      .catch(function () {
+        // 미리보기 환경 등에서 못 불러와도 기본값으로 동작
+        renderForm();
+      });
+  }
+
+  renderTokenState();
+  renderForm();
+  loadLiveNotice();
+  setInterval(function () { if (!state.active) renderPreview(); }, 30000);
+})();
+</script>
+</body>
+</html>
