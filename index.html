@@ -502,6 +502,14 @@ body {
 .social-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
 .social-row a { font-size: 0.84rem; font-weight: 600; color: var(--ink-muted); text-decoration: none; padding: 6px 2px; }
 .email-line { font-size: 0.78rem; color: var(--ink-muted); margin: 0; user-select: text; }
+.admin-link {
+  font-size: 0.7rem; font-weight: 500; letter-spacing: 0.02em;
+  color: var(--ink-muted); opacity: 0.55;
+  text-decoration: none;
+  padding: 8px 14px;
+  margin-top: -8px;
+}
+.admin-link:active { opacity: 0.85; }
 .edit-link {
   font-size: 0.8rem; font-weight: 600;
   color: var(--accent); text-decoration: none;
@@ -711,6 +719,7 @@ body {
       <a href="tel:050714453444">0507-1445-3444</a>
     </div>
     <p class="email-line">blume2na@naver.com</p>
+    <a class="admin-link" href="./admin.html" rel="nofollow">관리자</a>
   </footer>
 </main>
 
