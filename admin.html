@@ -205,6 +205,16 @@ h2 {
 .notice-text.is-hours {
   font-size: clamp(0.62rem, 2.6vw, 0.78rem);
 }
+.notice-badge, .notice-text {
+  transition: opacity 0.24s ease;
+}
+.notice-bar.is-swapping .notice-badge,
+.notice-bar.is-swapping .notice-text {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice-badge, .notice-text { transition: none; }
+}
 @media (prefers-color-scheme: dark) {
   .notice-bar { background: rgba(234, 102, 56, 0.14); border-color: rgba(234, 102, 56, 0.3); }
   .notice-bar.is-holiday { background: rgba(230, 25, 56, 0.16); border-color: rgba(230, 25, 56, 0.35); }
@@ -585,7 +595,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
         <span class="notice-badge" id="noticeBadge">당일 품절</span>
         <span class="notice-text" id="noticeText"></span>
       </div>
-      <div class="preview-off" id="previewOff" hidden>지금은 공지가 꺼져 있어 배너가 표시되지 않아요</div>
+      <div class="preview-off" id="previewOff" hidden>지금은 공지가 꺼져 있어 자동 안내가 표시돼요</div>
     </div>
     <p class="hint" id="previewHint"></p>
   </section>
@@ -728,6 +738,14 @@ details.settings[open] .chev { transform: rotate(90deg); }
     badge: "영업 안내",
     text: "지금은 영업종료시간입니다 (매일 09:00–18:00)"
   };
+  var OPEN_BADGE = "영업 안내";
+  var OPEN_FALLBACK = "🥯 오늘도 정상 영업 중입니다 (09:00–18:00)";
+  var RECOMMEND_BADGE = "오늘의 추천";
+  var WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,weather_code&timezone=Asia/Seoul";
+  var WEATHER_KEY = "blume_weather_v1";
+  var WEATHER_TTL = 20 * 60 * 1000;
+  var WEATHER_RETRY = 5 * 60 * 1000;
+  var PREVIEW_ROTATE_MS = 5000;
   var RECOMMENDED_LEN = 25;
 
   var state = { active: false, type: "soldout", badge: "당일 품절", text: "" };
@@ -797,6 +815,98 @@ details.settings[open] .chev { transform: rotate(90deg); }
     var mins = k.getHours() * 60 + k.getMinutes();
     return mins < 9 * 60 || mins >= 18 * 60;
   }
+  function kstMins() {
+    var k = kstNow();
+    return k.getHours() * 60 + k.getMinutes();
+  }
+  function kstDateKey(ts) {
+    return new Date(ts).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+  }
+  var previewMode = "";
+  var previewSlide = 0;
+  var previewRotTimer = null;
+  var previewSwapTimer = null;
+  var weather = (function loadWeather() {
+    try {
+      var raw = localStorage.getItem(WEATHER_KEY);
+      if (!raw) return null;
+      var w = JSON.parse(raw);
+      if (w && typeof w.t === "number" && typeof w.code === "number" && typeof w.temp === "number") return w;
+    } catch (e) {}
+    return null;
+  })();
+  var weatherTried = 0;
+  var weatherLoading = false;
+  function weatherFresh() {
+    return !!weather && Date.now() - weather.t < WEATHER_TTL && kstDateKey(weather.t) === kstDateKey(Date.now());
+  }
+  function wmoInfo(code) {
+    if (code === 0) return { emoji: "☀️", label: "맑음" };
+    if (code === 1) return { emoji: "🌤️", label: "대체로 맑음" };
+    if (code === 2) return { emoji: "⛅", label: "구름조금" };
+    if (code === 3) return { emoji: "☁️", label: "흐림" };
+    if (code === 45 || code === 48) return { emoji: "🌫️", label: "안개" };
+    if (code >= 51 && code <= 57) return { emoji: "🌦️", label: "이슬비" };
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { emoji: "🌧️", label: "비" };
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { emoji: "❄️", label: "눈" };
+    if (code >= 95) return { emoji: "⛈️", label: "뇌우" };
+    return { emoji: "🌤️", label: "맑음" };
+  }
+  function weatherText() {
+    if (!weather) return OPEN_FALLBACK;
+    var info = wmoInfo(weather.code);
+    var t = Math.round(weather.temp) || 0;
+    return info.emoji + " 오늘 제주 " + info.label + " " + t + "°C · 정상 영업 중";
+  }
+  function recommendText() {
+    var m = kstMins();
+    if (m < 11 * 60 + 30) return "🥯 오전엔 시오(소금) 베이글 어때요?";
+    if (m < 14 * 60 + 30) return "🥯 점심엔 연어 베이글 샌드위치 어때요?";
+    return "🥯 오후엔 무화과 크림치즈 어때요?";
+  }
+  function ensureWeather() {
+    if (weatherFresh() || weatherLoading) return;
+    if (weatherTried && Date.now() - weatherTried < WEATHER_RETRY) return;
+    weatherLoading = true;
+    weatherTried = Date.now();
+    var ctrl = null, abortT = null;
+    if (typeof AbortController === "function") {
+      ctrl = new AbortController();
+      abortT = setTimeout(function () { ctrl.abort(); }, 8000);
+    }
+    fetch(WEATHER_URL, ctrl ? { signal: ctrl.signal } : {})
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (data) {
+        var cur = data && data.current;
+        if (!cur || typeof cur.temperature_2m !== "number" || typeof cur.weather_code !== "number") throw new Error("bad payload");
+        weather = { t: Date.now(), temp: cur.temperature_2m, code: cur.weather_code };
+        try { localStorage.setItem(WEATHER_KEY, JSON.stringify(weather)); } catch (e) {}
+        renderPreview();
+      })
+      .catch(function () {})
+      .then(function () { weatherLoading = false; if (abortT) clearTimeout(abortT); });
+  }
+  function stopPreviewRotation() {
+    if (previewRotTimer) { clearTimeout(previewRotTimer); previewRotTimer = null; }
+    if (previewSwapTimer) { clearTimeout(previewSwapTimer); previewSwapTimer = null; }
+    el.bar.classList.remove("is-swapping");
+  }
+  function startPreviewRotation() {
+    if (previewRotTimer) clearTimeout(previewRotTimer);
+    previewRotTimer = setTimeout(function () {
+      previewRotTimer = null;
+      if (previewMode !== "open") return;
+      el.bar.classList.add("is-swapping");
+      previewSwapTimer = setTimeout(function () {
+        previewSwapTimer = null;
+        if (previewMode !== "open") { el.bar.classList.remove("is-swapping"); return; }
+        previewSlide = (previewSlide + 1) % 2;
+        renderPreview();
+        el.bar.classList.remove("is-swapping");
+        startPreviewRotation();
+      }, 240);
+    }, PREVIEW_ROTATE_MS);
+  }
   function charCount(s) {
     return Array.from(s).length;
   }
@@ -840,10 +950,21 @@ details.settings[open] .chev { transform: rotate(90deg); }
   function renderPreview() {
     var closedNow = isClosedHours();
     var hasText = state.text.trim() !== "";
-    var showBar = false, holiday = false, badge = "", text = "", placeholder = false, hours = false;
+    var holiday = false, badge = "", text = "", placeholder = false, hours = false;
+    var newMode;
 
-    if (state.active) {
-      showBar = true;
+    if (state.active) newMode = "notice";
+    else if (closedNow) newMode = "closed";
+    else newMode = "open";
+
+    if (newMode !== previewMode) {
+      stopPreviewRotation();
+      previewMode = newMode;
+      previewSlide = 0;
+      if (previewMode === "open") startPreviewRotation();
+    }
+
+    if (newMode === "notice") {
       holiday = state.type === "holiday";
       badge = state.badge.trim() || TYPE_INFO[state.type].badge;
       if (hasText) {
@@ -852,37 +973,47 @@ details.settings[open] .chev { transform: rotate(90deg); }
         text = "공지 내용을 입력해 주세요";
         placeholder = true;
       }
-    } else if (closedNow) {
-      showBar = true;
+    } else if (newMode === "closed") {
       badge = CLOSED_NOTICE.badge;
       text = CLOSED_NOTICE.text;
       hours = true;
+    } else {
+      ensureWeather();
+      if (previewSlide === 1) {
+        badge = RECOMMEND_BADGE;
+        text = recommendText();
+      } else {
+        badge = OPEN_BADGE;
+        text = weatherText();
+      }
+      hours = true;
     }
 
-    el.bar.style.display = showBar ? "flex" : "none";
-    el.off.hidden = showBar;
+    el.bar.style.display = "flex";
+    el.off.hidden = true;
     el.bar.classList.toggle("is-holiday", holiday);
-    el.badge.textContent = badge;
-    el.text.textContent = text;
+    if (el.badge.textContent !== badge) el.badge.textContent = badge;
+    if (el.text.textContent !== text) el.text.textContent = text;
     el.text.classList.toggle("is-placeholder", placeholder);
     el.text.classList.toggle("is-hours", hours);
 
     el.previewState.classList.remove("is-on", "is-auto", "is-hold");
-    if (showBar && state.active && hasText) {
+    if (newMode === "notice" && hasText) {
       el.previewState.textContent = holiday ? "임시 휴무 표시" : "공지 켜짐";
       el.previewState.classList.add(holiday ? "is-hold" : "is-on");
       el.previewHint.textContent = "저장하면 홈페이지 상단에 이 배너가 표시돼요.";
-    } else if (showBar && state.active && !hasText) {
+    } else if (newMode === "notice" && !hasText) {
       el.previewState.textContent = "내용 필요";
       el.previewState.classList.add("is-hold");
       el.previewHint.textContent = "공지 내용을 입력해야 홈페이지에 표시돼요.";
-    } else if (showBar && closedNow) {
+    } else if (newMode === "closed") {
       el.previewState.textContent = "자동 표시";
       el.previewState.classList.add("is-auto");
-      el.previewHint.textContent = "지금은 영업시간(09:00–18:00) 외라 공지를 꺼도 '영업 안내' 배너가 자동으로 표시돼요. 사장님 공지를 켜면 그 공지가 우선 표시돼요.";
+      el.previewHint.textContent = "지금은 영업시간(09:00–18:00) 외라 공지를 꺼도 '영업 안내'(영업종료) 배너가 자동으로 표시돼요. 사장님 공지를 켜면 그 공지가 우선 표시돼요.";
     } else {
-      el.previewState.textContent = "꺼짐";
-      el.previewHint.textContent = "지금은 영업시간이라 공지를 끄면 배너가 표시되지 않아요. (영업시간 외에는 '지금은 영업종료시간입니다' 안내가 자동 표시돼요)";
+      el.previewState.textContent = "자동 표시";
+      el.previewState.classList.add("is-auto");
+      el.previewHint.textContent = "지금은 영업시간(09:00–18:00)이라 공지를 꺼도 낮에는 '영업 안내'(제주 날씨·정상 영업)와 '오늘의 추천'(시간대별 추천 메뉴)이 5초 간격으로 번갈아 자동 표시돼요. 사장님 공지를 켜면 그 공지가 우선 표시돼요.";
     }
   }
 
@@ -922,7 +1053,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
     el.active.checked = state.active;
     el.toggleSub.textContent = state.active
       ? "켜짐 · 저장하면 홈페이지에 공지가 표시돼요."
-      : "꺼짐 · 영업시간 외에는 '영업 안내' 배너가 자동으로 표시돼요.";
+      : "꺼짐 · 낮(09:00–18:00)에는 제주 날씨·정상 영업 안내와 시간대별 추천 메뉴가, 밤에는 영업종료 안내가 자동으로 표시돼요.";
     el.segBtns.forEach(function (b) {
       var on = b.getAttribute("data-type") === state.type;
       b.classList.toggle("is-active", on);

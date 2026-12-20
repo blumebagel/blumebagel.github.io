@@ -158,6 +158,16 @@ body {
 .notice-text.is-hours {
   font-size: clamp(0.66rem, 2.75vw, 0.78rem);
 }
+.notice-badge, .notice-text {
+  transition: opacity 0.24s ease;
+}
+.notice-bar.is-swapping .notice-badge,
+.notice-bar.is-swapping .notice-text {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice-badge, .notice-text { transition: none; }
+}
 @media (prefers-color-scheme: dark) {
   .notice-bar { background: rgba(234, 102, 56, 0.14); border-color: rgba(234, 102, 56, 0.3); }
   .notice-bar.is-holiday { background: rgba(230, 25, 56, 0.16); border-color: rgba(230, 25, 56, 0.35); }
@@ -795,41 +805,152 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     badge: "영업 안내",
     text: "지금은 영업종료시간입니다 (매일 09:00–18:00)"
   };
+  const OPEN_BADGE = "영업 안내";
+  const OPEN_FALLBACK = "🥯 오늘도 정상 영업 중입니다 (09:00–18:00)";
+  const RECOMMEND_BADGE = "오늘의 추천";
+  const WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,weather_code&timezone=Asia/Seoul";
+  const WEATHER_KEY = "blume_weather_v1";
+  const WEATHER_TTL = 20 * 60 * 1000;
+  const WEATHER_RETRY = 5 * 60 * 1000;
+  const ROTATE_MS = 5000;
+  const FADE_MS = 240;
   const bar = document.getElementById("noticeBar");
   const badgeEl = document.getElementById("noticeBadge");
   const textEl = document.getElementById("noticeText");
   let notice = null;
+  let mode = "";
+  let slideIndex = 0;
+  let rotTimer = null;
+  let swapTimer = null;
+  let weather = loadWeather();
+  let weatherTried = 0;
+  let weatherLoading = false;
 
   function kstNow() {
     return new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
   }
-  function isClosedHours() {
+  function kstMins() {
     const k = kstNow();
-    const mins = k.getHours() * 60 + k.getMinutes();
+    return k.getHours() * 60 + k.getMinutes();
+  }
+  function isClosedHours() {
+    const mins = kstMins();
     return mins < 9 * 60 || mins >= 18 * 60;
   }
-  function render() {
-    let show = false, badge = "", text = "", holiday = false, hours = false;
-    if (notice && notice.active === true && typeof notice.text === "string" && notice.text.trim() !== "") {
-      show = true;
-      text = notice.text.trim();
-      badge = (typeof notice.badge === "string" && notice.badge.trim()) || TYPE_BADGES[notice.type] || TYPE_BADGES.notice;
-      holiday = notice.type === "holiday";
-    } else if (isClosedHours()) {
-      show = true;
-      badge = CLOSED_NOTICE.badge;
-      text = CLOSED_NOTICE.text;
-      hours = true;
+  function kstDateKey(ts) {
+    return new Date(ts).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
+  }
+  function loadWeather() {
+    try {
+      const raw = localStorage.getItem(WEATHER_KEY);
+      if (!raw) return null;
+      const w = JSON.parse(raw);
+      if (w && typeof w.t === "number" && typeof w.code === "number" && typeof w.temp === "number") return w;
+    } catch (e) {}
+    return null;
+  }
+  function weatherFresh() {
+    return !!weather && Date.now() - weather.t < WEATHER_TTL && kstDateKey(weather.t) === kstDateKey(Date.now());
+  }
+  function wmoInfo(code) {
+    if (code === 0) return { emoji: "☀️", label: "맑음" };
+    if (code === 1) return { emoji: "🌤️", label: "대체로 맑음" };
+    if (code === 2) return { emoji: "⛅", label: "구름조금" };
+    if (code === 3) return { emoji: "☁️", label: "흐림" };
+    if (code === 45 || code === 48) return { emoji: "🌫️", label: "안개" };
+    if (code >= 51 && code <= 57) return { emoji: "🌦️", label: "이슬비" };
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { emoji: "🌧️", label: "비" };
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { emoji: "❄️", label: "눈" };
+    if (code >= 95) return { emoji: "⛈️", label: "뇌우" };
+    return { emoji: "🌤️", label: "맑음" };
+  }
+  function weatherText() {
+    if (!weather) return OPEN_FALLBACK;
+    const info = wmoInfo(weather.code);
+    const t = Math.round(weather.temp) || 0;
+    return info.emoji + " 오늘 제주 " + info.label + " " + t + "°C · 정상 영업 중";
+  }
+  function recommendText() {
+    const m = kstMins();
+    if (m < 11 * 60 + 30) return "🥯 오전엔 시오(소금) 베이글 어때요?";
+    if (m < 14 * 60 + 30) return "🥯 점심엔 연어 베이글 샌드위치 어때요?";
+    return "🥯 오후엔 무화과 크림치즈 어때요?";
+  }
+  function ensureWeather() {
+    if (weatherFresh() || weatherLoading) return;
+    if (weatherTried && Date.now() - weatherTried < WEATHER_RETRY) return;
+    weatherLoading = true;
+    weatherTried = Date.now();
+    let ctrl = null, abortT = null;
+    if (typeof AbortController === "function") {
+      ctrl = new AbortController();
+      abortT = setTimeout(function () { ctrl.abort(); }, 8000);
     }
-    if (!show) {
-      bar.style.display = "none";
-      return;
-    }
-    badgeEl.textContent = badge;
-    textEl.textContent = text;
-    textEl.classList.toggle("is-hours", hours);
+    fetch(WEATHER_URL, ctrl ? { signal: ctrl.signal } : {})
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (data) {
+        const cur = data && data.current;
+        if (!cur || typeof cur.temperature_2m !== "number" || typeof cur.weather_code !== "number") throw new Error("bad payload");
+        weather = { t: Date.now(), temp: cur.temperature_2m, code: cur.weather_code };
+        try { localStorage.setItem(WEATHER_KEY, JSON.stringify(weather)); } catch (e) {}
+        render();
+      })
+      .catch(function () {})
+      .then(function () { weatherLoading = false; if (abortT) clearTimeout(abortT); });
+  }
+  function setBar(badge, text, holiday, hours) {
+    if (badgeEl.textContent !== badge) badgeEl.textContent = badge;
+    if (textEl.textContent !== text) textEl.textContent = text;
     bar.classList.toggle("is-holiday", holiday);
+    textEl.classList.toggle("is-hours", hours);
     bar.style.display = "flex";
+  }
+  function applySlide() {
+    if (slideIndex === 1) setBar(RECOMMEND_BADGE, recommendText(), false, true);
+    else setBar(OPEN_BADGE, weatherText(), false, true);
+  }
+  function stopRotation() {
+    if (rotTimer) { clearTimeout(rotTimer); rotTimer = null; }
+    if (swapTimer) { clearTimeout(swapTimer); swapTimer = null; }
+    bar.classList.remove("is-swapping");
+  }
+  function scheduleRotation() {
+    if (rotTimer) clearTimeout(rotTimer);
+    rotTimer = setTimeout(function () {
+      rotTimer = null;
+      if (mode !== "open") return;
+      bar.classList.add("is-swapping");
+      swapTimer = setTimeout(function () {
+        swapTimer = null;
+        if (mode !== "open") { bar.classList.remove("is-swapping"); return; }
+        slideIndex = (slideIndex + 1) % 2;
+        applySlide();
+        bar.classList.remove("is-swapping");
+        scheduleRotation();
+      }, FADE_MS);
+    }, ROTATE_MS);
+  }
+  function render() {
+    let newMode = "open";
+    if (notice && notice.active === true && typeof notice.text === "string" && notice.text.trim() !== "") newMode = "notice";
+    else if (isClosedHours()) newMode = "closed";
+
+    if (newMode !== mode) {
+      stopRotation();
+      mode = newMode;
+      slideIndex = 0;
+      if (mode === "open") scheduleRotation();
+    }
+
+    if (mode === "notice") {
+      const badge = (typeof notice.badge === "string" && notice.badge.trim()) || TYPE_BADGES[notice.type] || TYPE_BADGES.notice;
+      setBar(badge, notice.text.trim(), notice.type === "holiday", false);
+    } else if (mode === "closed") {
+      setBar(CLOSED_NOTICE.badge, CLOSED_NOTICE.text, false, true);
+    } else {
+      ensureWeather();
+      applySlide();
+    }
   }
   function loadNotice() {
     fetch("/notice.json?t=" + Date.now(), { cache: "no-store" })
