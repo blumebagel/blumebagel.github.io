@@ -689,6 +689,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
       <span class="preview-state" id="soldoutCount">0개 제외</span>
     </div>
     <p class="hint" style="margin-top:0;">먹깨비에서 품절된 인기 단품 메뉴를 체크하면 저장 시 홈페이지 낮 시간대 교차 순환에서 '당일 인기 메뉴'에서는 빠지고 '품절 안내'로 표시돼요. (세트 메뉴는 제외) 공지를 켜 두면 사장님 공지가 우선 표시돼요.</p>
+    <p class="hint" id="soldoutExtraHint" hidden></p>
     <div class="menu-check-list" id="soldoutMenuList"></div>
   </section>
 
@@ -813,7 +814,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
   ];
   var RECOMMENDED_LEN = 25;
 
-  var state = { active: false, type: "soldout", badge: "당일 품절", text: "", soldout_menus: [] };
+  var state = { active: false, type: "soldout", badge: "당일 품절", text: "", soldout_menus: [], soldout_extra: [] };
 
   var el = {
     bar: document.getElementById("noticeBar"),
@@ -822,6 +823,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
     off: document.getElementById("previewOff"),
     soldoutList: document.getElementById("soldoutMenuList"),
     soldoutCount: document.getElementById("soldoutCount"),
+    soldoutExtraHint: document.getElementById("soldoutExtraHint"),
     previewState: document.getElementById("previewState"),
     previewHint: document.getElementById("previewHint"),
     active: document.getElementById("active"),
@@ -963,8 +965,9 @@ details.settings[open] .chev { transform: rotate(90deg); }
     availableMenus().forEach(function (name) {
       slides.push({ badge: RECOMMEND_BADGE, text: recommendText(name), holiday: false });
     });
-    if (state.soldout_menus.length) {
-      slides.push({ badge: SOLD_BADGE, text: fitSoldoutText(state.soldout_menus.slice()), holiday: true });
+    var allSold = state.soldout_menus.concat(state.soldout_extra);
+    if (allSold.length) {
+      slides.push({ badge: SOLD_BADGE, text: fitSoldoutText(allSold), holiday: true });
     }
     return slides;
   }
@@ -1121,7 +1124,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
     } else {
       el.previewState.textContent = "자동 표시";
       el.previewState.classList.add("is-auto");
-      var soldoutN = state.soldout_menus.length;
+      var soldoutN = state.soldout_menus.length + state.soldout_extra.length;
       el.previewHint.textContent = "지금은 영업시간(09:00–18:00)이라 공지를 꺼도 낮에는 '영업 안내'(제주 날씨·정상 영업, 월·화요일은 노형점 휴무 표기), '당일 인기'(인기 단품 메뉴 한 가지씩 순환)" + (soldoutN ? ", '품절 안내'(체크한 품절 메뉴 " + soldoutN + "개)" : "") + "가 5초 간격으로 번갈아 자동 표시돼요." + (soldoutN ? " 품절 체크한 메뉴는 당일 인기 메뉴에서 빠져요." : "") + " 사장님 공지를 켜면 그 공지가 우선 표시돼요.";
     }
   }
@@ -1193,8 +1196,13 @@ details.settings[open] .chev { transform: rotate(90deg); }
 
   function renderSoldoutCount() {
     var n = state.soldout_menus.length;
-    el.soldoutCount.textContent = n + "개 제외";
-    el.soldoutCount.classList.toggle("is-hold", n > 0);
+    var extra = state.soldout_extra.length;
+    el.soldoutCount.textContent = (n + extra) + "개 제외";
+    el.soldoutCount.classList.toggle("is-hold", (n + extra) > 0);
+    if (el.soldoutExtraHint) {
+      el.soldoutExtraHint.hidden = extra === 0;
+      el.soldoutExtraHint.textContent = extra ? "먹깨비 동기화로 들어온 기타 품절 메뉴 " + extra + "종도 '품절 안내'에 함께 표시돼요. (저장해도 유지)" : "";
+    }
   }
 
   function renderForm() {
@@ -1386,7 +1394,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
       type: state.type,
       badge: state.badge.trim() || TYPE_INFO[state.type].badge,
       text: state.text.trim(),
-      soldout_menus: state.soldout_menus.slice()
+      soldout_menus: state.soldout_menus.concat(state.soldout_extra)
     };
     if (payload.active && !payload.text) {
       showResult("error", "공지 내용을 입력해 주세요.");
@@ -1398,7 +1406,8 @@ details.settings[open] .chev { transform: rotate(90deg); }
     putNotice(token, payload).then(function () {
       state.badge = payload.badge;
       state.text = payload.text;
-      state.soldout_menus = payload.soldout_menus.slice();
+      state.soldout_menus = payload.soldout_menus.filter(function (n) { return POPULAR_MENUS.indexOf(n) !== -1; });
+      state.soldout_extra = payload.soldout_menus.filter(function (n) { return POPULAR_MENUS.indexOf(n) === -1; });
       renderForm();
       showResult("success", "반영 요청 완료! 약 30초~1분 뒤 홈페이지에 적용됩니다");
     }).catch(function (err) {
@@ -1429,9 +1438,11 @@ details.settings[open] .chev { transform: rotate(90deg); }
           ? d.badge
           : TYPE_INFO[state.type].badge;
         state.text = (d && typeof d.text === "string") ? d.text : "";
-        state.soldout_menus = (d && Array.isArray(d.soldout_menus)) ? d.soldout_menus.filter(function (n) {
-          return typeof n === "string" && POPULAR_MENUS.indexOf(n) !== -1;
-        }) : [];
+        var liveSold = (d && Array.isArray(d.soldout_menus)) ? d.soldout_menus.filter(function (n) {
+          return typeof n === "string" && n.trim() !== "";
+        }).map(function (n) { return n.trim(); }) : [];
+        state.soldout_menus = liveSold.filter(function (n) { return POPULAR_MENUS.indexOf(n) !== -1; });
+        state.soldout_extra = liveSold.filter(function (n) { return POPULAR_MENUS.indexOf(n) === -1; });
         renderForm();
       })
       .catch(function () {
