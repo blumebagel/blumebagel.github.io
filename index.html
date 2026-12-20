@@ -814,6 +814,15 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
   const WEATHER_RETRY = 5 * 60 * 1000;
   const ROTATE_MS = 5000;
   const FADE_MS = 240;
+  const POPULAR_MENUS = [
+    "버터롤 베이글",
+    "시오(소금) 베이글",
+    "치킨 크랜베리 베이글 샌드위치",
+    "연어 베이글 샌드위치",
+    "무화과 허브 잠봉 베이글 샌드위치",
+    "제주 수제 잠봉뵈르 베이글 샌드위치",
+    "소보로 앙버터 베이글"
+  ];
   const bar = document.getElementById("noticeBar");
   const badgeEl = document.getElementById("noticeBadge");
   const textEl = document.getElementById("noticeText");
@@ -870,11 +879,21 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     const t = Math.round(weather.temp) || 0;
     return info.emoji + " 오늘 제주 " + info.label + " " + t + "°C · 정상 영업 중";
   }
-  function recommendText() {
-    const m = kstMins();
-    if (m < 11 * 60 + 30) return "🥯 오전엔 시오(소금) 베이글 어때요?";
-    if (m < 14 * 60 + 30) return "🥯 점심엔 연어 베이글 샌드위치 어때요?";
-    return "🥯 오후엔 무화과 크림치즈 어때요?";
+  function availableMenus() {
+    const out = {};
+    const list = (notice && Array.isArray(notice.soldout_menus)) ? notice.soldout_menus : [];
+    for (let i = 0; i < list.length; i++) {
+      if (typeof list[i] === "string") out[list[i].trim()] = true;
+    }
+    return POPULAR_MENUS.filter(function (name) { return !out[name]; });
+  }
+  function openSlides() {
+    const slides = [{ badge: OPEN_BADGE, text: weatherText() }];
+    const menus = availableMenus();
+    for (let i = 0; i < menus.length; i++) {
+      slides.push({ badge: RECOMMEND_BADGE, text: "🥯 " + menus[i] + " 어때요?" });
+    }
+    return slides;
   }
   function ensureWeather() {
     if (weatherFresh() || weatherLoading) return;
@@ -906,8 +925,10 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     bar.style.display = "flex";
   }
   function applySlide() {
-    if (slideIndex === 1) setBar(RECOMMEND_BADGE, recommendText(), false, true);
-    else setBar(OPEN_BADGE, weatherText(), false, true);
+    const slides = openSlides();
+    if (slideIndex >= slides.length) slideIndex = 0;
+    const slide = slides[slideIndex];
+    setBar(slide.badge, slide.text, false, true);
   }
   function stopRotation() {
     if (rotTimer) { clearTimeout(rotTimer); rotTimer = null; }
@@ -923,10 +944,11 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
       swapTimer = setTimeout(function () {
         swapTimer = null;
         if (mode !== "open") { bar.classList.remove("is-swapping"); return; }
-        slideIndex = (slideIndex + 1) % 2;
+        const count = openSlides().length;
+        slideIndex = (slideIndex + 1) % count;
         applySlide();
         bar.classList.remove("is-swapping");
-        scheduleRotation();
+        if (count > 1) scheduleRotation();
       }, FADE_MS);
     }, ROTATE_MS);
   }
@@ -939,7 +961,6 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
       stopRotation();
       mode = newMode;
       slideIndex = 0;
-      if (mode === "open") scheduleRotation();
     }
 
     if (mode === "notice") {
@@ -949,7 +970,15 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
       setBar(CLOSED_NOTICE.badge, CLOSED_NOTICE.text, false, true);
     } else {
       ensureWeather();
+      const count = openSlides().length;
+      if (count <= 1) {
+        if (rotTimer) { clearTimeout(rotTimer); rotTimer = null; }
+        if (swapTimer) { clearTimeout(swapTimer); swapTimer = null; }
+        bar.classList.remove("is-swapping");
+      }
+      if (slideIndex >= count) slideIndex = 0;
       applySlide();
+      if (count > 1 && !rotTimer && !swapTimer) scheduleRotation();
     }
   }
   function loadNotice() {

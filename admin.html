@@ -346,6 +346,47 @@ input::placeholder { color: var(--ink-muted); opacity: 0.7; font-weight: 500; }
 .chip:active { background: var(--subtle); }
 .chip.is-selected { border-color: var(--accent); color: var(--accent); }
 
+/* Popular menu sold-out checklist */
+.menu-check-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.menu-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.menu-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+.menu-check-tag {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--holiday);
+  display: none;
+}
+.menu-check.is-checked {
+  border-color: rgba(230, 25, 56, 0.32);
+  background: rgba(230, 25, 56, 0.05);
+  color: var(--ink-muted);
+}
+.menu-check.is-checked .menu-check-tag { display: inline; }
+.menu-check:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 .save-btn {
   width: 100%;
   border: 0;
@@ -642,6 +683,15 @@ details.settings[open] .chev { transform: rotate(90deg); }
     </div>
   </section>
 
+  <section class="card" aria-label="추천 메뉴 품절 제외">
+    <div class="card-head">
+      <h2>추천 메뉴 품절 제외</h2>
+      <span class="preview-state" id="soldoutCount">0개 제외</span>
+    </div>
+    <p class="hint" style="margin-top:0;">먹깨비에서 품절된 인기 메뉴를 체크하면 저장 시 홈페이지 낮 시간대 '오늘의 추천'에서 자동으로 빠져요. 공지를 켜 두면 사장님 공지가 우선 표시돼요.</p>
+    <div class="menu-check-list" id="soldoutMenuList"></div>
+  </section>
+
   <section aria-label="저장">
     <button type="button" class="save-btn" id="saveBtn">저장하고 홈페이지에 반영하기</button>
     <div class="result" id="result" role="status" aria-live="polite" hidden></div>
@@ -746,15 +796,26 @@ details.settings[open] .chev { transform: rotate(90deg); }
   var WEATHER_TTL = 20 * 60 * 1000;
   var WEATHER_RETRY = 5 * 60 * 1000;
   var PREVIEW_ROTATE_MS = 5000;
+  var POPULAR_MENUS = [
+    "버터롤 베이글",
+    "시오(소금) 베이글",
+    "치킨 크랜베리 베이글 샌드위치",
+    "연어 베이글 샌드위치",
+    "무화과 허브 잠봉 베이글 샌드위치",
+    "제주 수제 잠봉뵈르 베이글 샌드위치",
+    "소보로 앙버터 베이글"
+  ];
   var RECOMMENDED_LEN = 25;
 
-  var state = { active: false, type: "soldout", badge: "당일 품절", text: "" };
+  var state = { active: false, type: "soldout", badge: "당일 품절", text: "", soldout_menus: [] };
 
   var el = {
     bar: document.getElementById("noticeBar"),
     badge: document.getElementById("noticeBadge"),
     text: document.getElementById("noticeText"),
     off: document.getElementById("previewOff"),
+    soldoutList: document.getElementById("soldoutMenuList"),
+    soldoutCount: document.getElementById("soldoutCount"),
     previewState: document.getElementById("previewState"),
     previewHint: document.getElementById("previewHint"),
     active: document.getElementById("active"),
@@ -858,11 +919,17 @@ details.settings[open] .chev { transform: rotate(90deg); }
     var t = Math.round(weather.temp) || 0;
     return info.emoji + " 오늘 제주 " + info.label + " " + t + "°C · 정상 영업 중";
   }
-  function recommendText() {
-    var m = kstMins();
-    if (m < 11 * 60 + 30) return "🥯 오전엔 시오(소금) 베이글 어때요?";
-    if (m < 14 * 60 + 30) return "🥯 점심엔 연어 베이글 샌드위치 어때요?";
-    return "🥯 오후엔 무화과 크림치즈 어때요?";
+  function availableMenus() {
+    return POPULAR_MENUS.filter(function (name) {
+      return state.soldout_menus.indexOf(name) === -1;
+    });
+  }
+  function previewSlides() {
+    var slides = [{ badge: OPEN_BADGE, text: weatherText() }];
+    availableMenus().forEach(function (name) {
+      slides.push({ badge: RECOMMEND_BADGE, text: "🥯 " + name + " 어때요?" });
+    });
+    return slides;
   }
   function ensureWeather() {
     if (weatherFresh() || weatherLoading) return;
@@ -900,10 +967,10 @@ details.settings[open] .chev { transform: rotate(90deg); }
       previewSwapTimer = setTimeout(function () {
         previewSwapTimer = null;
         if (previewMode !== "open") { el.bar.classList.remove("is-swapping"); return; }
-        previewSlide = (previewSlide + 1) % 2;
+        previewSlide = (previewSlide + 1) % previewSlides().length;
         renderPreview();
         el.bar.classList.remove("is-swapping");
-        startPreviewRotation();
+        if (previewSlides().length > 1) startPreviewRotation();
       }, 240);
     }, PREVIEW_ROTATE_MS);
   }
@@ -961,7 +1028,6 @@ details.settings[open] .chev { transform: rotate(90deg); }
       stopPreviewRotation();
       previewMode = newMode;
       previewSlide = 0;
-      if (previewMode === "open") startPreviewRotation();
     }
 
     if (newMode === "notice") {
@@ -979,14 +1045,16 @@ details.settings[open] .chev { transform: rotate(90deg); }
       hours = true;
     } else {
       ensureWeather();
-      if (previewSlide === 1) {
-        badge = RECOMMEND_BADGE;
-        text = recommendText();
-      } else {
-        badge = OPEN_BADGE;
-        text = weatherText();
-      }
+      var slides = previewSlides();
+      if (previewSlide >= slides.length) previewSlide = 0;
+      badge = slides[previewSlide].badge;
+      text = slides[previewSlide].text;
       hours = true;
+      if (slides.length > 1) {
+        if (!previewRotTimer && !previewSwapTimer) startPreviewRotation();
+      } else {
+        stopPreviewRotation();
+      }
     }
 
     el.bar.style.display = "flex";
@@ -1013,7 +1081,8 @@ details.settings[open] .chev { transform: rotate(90deg); }
     } else {
       el.previewState.textContent = "자동 표시";
       el.previewState.classList.add("is-auto");
-      el.previewHint.textContent = "지금은 영업시간(09:00–18:00)이라 공지를 꺼도 낮에는 '영업 안내'(제주 날씨·정상 영업)와 '오늘의 추천'(시간대별 추천 메뉴)이 5초 간격으로 번갈아 자동 표시돼요. 사장님 공지를 켜면 그 공지가 우선 표시돼요.";
+      var soldoutN = state.soldout_menus.length;
+      el.previewHint.textContent = "지금은 영업시간(09:00–18:00)이라 공지를 꺼도 낮에는 '영업 안내'(제주 날씨·정상 영업)와 '오늘의 추천'(인기 메뉴 한 가지씩 순환)이 5초 간격으로 번갈아 자동 표시돼요." + (soldoutN ? " 품절 체크한 " + soldoutN + "개 메뉴는 추천에서 빠져요." : "") + (soldoutN >= POPULAR_MENUS.length ? " 모든 후보가 품절이면 날씨·정상 영업 안내만 표시돼요." : "") + " 사장님 공지를 켜면 그 공지가 우선 표시돼요.";
     }
   }
 
@@ -1049,11 +1118,50 @@ details.settings[open] .chev { transform: rotate(90deg); }
     });
   }
 
+  function renderSoldoutMenus() {
+    el.soldoutList.innerHTML = "";
+    POPULAR_MENUS.forEach(function (name) {
+      var checked = state.soldout_menus.indexOf(name) !== -1;
+      var label = document.createElement("label");
+      label.className = "menu-check" + (checked ? " is-checked" : "");
+      var input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = name;
+      input.checked = checked;
+      input.addEventListener("change", function () {
+        if (input.checked) {
+          if (state.soldout_menus.indexOf(name) === -1) state.soldout_menus.push(name);
+        } else {
+          state.soldout_menus = state.soldout_menus.filter(function (n) { return n !== name; });
+        }
+        label.classList.toggle("is-checked", input.checked);
+        renderSoldoutCount();
+        renderPreview();
+      });
+      var span = document.createElement("span");
+      span.textContent = name;
+      var tag = document.createElement("span");
+      tag.className = "menu-check-tag";
+      tag.textContent = "품절 제외";
+      label.appendChild(input);
+      label.appendChild(span);
+      label.appendChild(tag);
+      el.soldoutList.appendChild(label);
+    });
+    renderSoldoutCount();
+  }
+
+  function renderSoldoutCount() {
+    var n = state.soldout_menus.length;
+    el.soldoutCount.textContent = n + "개 제외";
+    el.soldoutCount.classList.toggle("is-hold", n > 0);
+  }
+
   function renderForm() {
     el.active.checked = state.active;
     el.toggleSub.textContent = state.active
       ? "켜짐 · 저장하면 홈페이지에 공지가 표시돼요."
-      : "꺼짐 · 낮(09:00–18:00)에는 제주 날씨·정상 영업 안내와 시간대별 추천 메뉴가, 밤에는 영업종료 안내가 자동으로 표시돼요.";
+      : "꺼짐 · 낮(09:00–18:00)에는 제주 날씨·정상 영업 안내와 인기 메뉴 추천이 번갈아, 밤에는 영업종료 안내가 자동으로 표시돼요.";
     el.segBtns.forEach(function (b) {
       var on = b.getAttribute("data-type") === state.type;
       b.classList.toggle("is-active", on);
@@ -1063,6 +1171,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
     el.textInput.value = state.text;
     renderCount();
     renderChips();
+    renderSoldoutMenus();
     renderPreview();
   }
 
@@ -1176,7 +1285,9 @@ details.settings[open] .chev { transform: rotate(90deg); }
     return "저장에 실패했어요 (HTTP " + status + "). 잠시 후 다시 시도해 주세요.";
   }
   function commitMessage(p) {
+    var soldoutN = (p && Array.isArray(p.soldout_menus)) ? p.soldout_menus.length : 0;
     var msg = p.active ? "공지 업데이트: " + p.badge + " - " + p.text : "공지 끄기";
+    if (soldoutN) msg += " · 추천 메뉴 품절 제외 " + soldoutN + "개";
     return msg.slice(0, 120);
   }
 
@@ -1234,7 +1345,8 @@ details.settings[open] .chev { transform: rotate(90deg); }
       active: state.active,
       type: state.type,
       badge: state.badge.trim() || TYPE_INFO[state.type].badge,
-      text: state.text.trim()
+      text: state.text.trim(),
+      soldout_menus: state.soldout_menus.slice()
     };
     if (payload.active && !payload.text) {
       showResult("error", "공지 내용을 입력해 주세요.");
@@ -1246,6 +1358,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
     putNotice(token, payload).then(function () {
       state.badge = payload.badge;
       state.text = payload.text;
+      state.soldout_menus = payload.soldout_menus.slice();
       renderForm();
       showResult("success", "반영 요청 완료! 약 30초~1분 뒤 홈페이지에 적용됩니다");
     }).catch(function (err) {
@@ -1276,6 +1389,9 @@ details.settings[open] .chev { transform: rotate(90deg); }
           ? d.badge
           : TYPE_INFO[state.type].badge;
         state.text = (d && typeof d.text === "string") ? d.text : "";
+        state.soldout_menus = (d && Array.isArray(d.soldout_menus)) ? d.soldout_menus.filter(function (n) {
+          return typeof n === "string" && POPULAR_MENUS.indexOf(n) !== -1;
+        }) : [];
         renderForm();
       })
       .catch(function () {
