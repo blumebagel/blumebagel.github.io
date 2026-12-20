@@ -1370,9 +1370,12 @@ details.settings[open] .chev { transform: rotate(90deg); }
 
   el.resetLocalBtn.addEventListener("click", function () {
     if (getConfiguredHash()) return;
+    try { localStorage.removeItem(AUTH_HASH_KEY); } catch (e) {}
+    try { localStorage.removeItem(AUTH_REMEMBER_KEY); } catch (e) {}
+    try { sessionStorage.removeItem(AUTH_SESSION_KEY); } catch (e) {}
     setupMode = "initial";
     showAuthView("setup");
-    showAuthError(el.setupError, "새로 설정하면 이 기기에 저장된 관리자 아이디·비밀번호가 바뀌어요.");
+    showAuthError(el.setupError, "이 기기에 저장된 관리자 설정을 지웠어요. 새 아이디와 비밀번호를 정해 주세요.");
   });
 
   el.changeAuthBtn.addEventListener("click", function () {
