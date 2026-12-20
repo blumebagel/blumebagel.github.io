@@ -487,16 +487,91 @@ details.settings[open] .chev { transform: rotate(90deg); }
   text-align: center;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Auth gate */
+[hidden] { display: none !important; }
+.auth-head { text-align: center; margin: 6px 0 18px; }
+.auth-head .eyebrow { margin-bottom: 4px; }
+.auth-head h1 { font-size: 1.45rem; }
+.auth-sub { margin: 8px 0 0; font-size: 0.82rem; font-weight: 500; color: var(--ink-muted); line-height: 1.55; }
+.pw-row { display: flex; gap: 6px; }
+.pw-row input { flex: 1; min-width: 0; }
+.check-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.check-row input { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+.auth-card .save-btn { margin-top: 16px; }
+.auth-foot { text-align: center; margin-top: 12px; }
+.link-btn { border: 0; background: none; padding: 0; font-family: var(--font); font-size: inherit; font-weight: 700; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.top-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.home-link.as-btn { font-family: var(--font); cursor: pointer; }
 </style>
 </head>
 <body>
 <main class="wrap">
+  <section id="authView" hidden aria-label="관리자 인증">
+    <div class="auth-head">
+      <p class="eyebrow">BLUME BAGEL</p>
+      <h1 id="authTitle">관리자 로그인</h1>
+      <p class="auth-sub" id="authSub">관리자 아이디와 비밀번호를 입력해 주세요.</p>
+    </div>
+
+    <form class="card auth-card" id="loginForm" hidden novalidate>
+      <div class="field" style="margin-top:0;">
+        <label class="label" for="loginId">관리자 아이디</label>
+        <input id="loginId" type="text" autocomplete="username" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label class="label" for="loginPw">비밀번호</label>
+        <div class="pw-row">
+          <input id="loginPw" type="password" autocomplete="current-password">
+          <button type="button" class="ghost-btn" id="loginPwToggle">보기</button>
+        </div>
+      </div>
+      <label class="check-row">
+        <input type="checkbox" id="loginRemember">
+        <span>이 기기에서 로그인 상태 유지</span>
+      </label>
+      <div class="result error" id="loginError" role="alert" hidden></div>
+      <button type="submit" class="save-btn" id="loginBtn">로그인</button>
+      <p class="hint auth-foot" id="loginFoot" hidden>비밀번호를 잊으셨나요? <button type="button" class="link-btn" id="resetLocalBtn">이 기기의 관리자 설정 다시 하기</button></p>
+    </form>
+
+    <form class="card auth-card" id="setupForm" hidden novalidate>
+      <div class="field" style="margin-top:0;">
+        <label class="label" for="setupId">관리자 아이디</label>
+        <input id="setupId" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예: blumeadmin">
+      </div>
+      <div class="field">
+        <label class="label" for="setupPw">비밀번호</label>
+        <div class="pw-row">
+          <input id="setupPw" type="password" autocomplete="new-password" placeholder="4자 이상">
+          <button type="button" class="ghost-btn" id="setupPwToggle">보기</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="setupPw2">비밀번호 확인</label>
+        <input id="setupPw2" type="password" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label class="label" for="setupToken">GitHub 토큰 (선택)</label>
+        <input id="setupToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_... (나중에 설정해도 돼요)">
+      </div>
+      <div class="result error" id="setupError" role="alert" hidden></div>
+      <button type="submit" class="save-btn" id="setupSubmit">관리자 설정 저장하고 시작하기</button>
+      <p class="hint auth-foot"><button type="button" class="link-btn" id="setupCancelBtn" hidden>돌아가기</button></p>
+      <p class="hint">비밀번호는 SHA-256 해시로만 저장되고, 입력한 원문은 어디에도 남지 않아요.</p>
+    </form>
+  </section>
+
+  <div id="adminApp" hidden>
   <header class="top">
     <div>
       <p class="eyebrow">BLUME BAGEL</p>
       <h1>공지·품절 배너 관리</h1>
     </div>
-    <a class="home-link" href="https://blumebagel.com/" target="_blank" rel="noopener">홈페이지 보기 ↗</a>
+    <div class="top-actions">
+      <a class="home-link" href="https://blumebagel.com/" target="_blank" rel="noopener">홈페이지 보기 ↗</a>
+      <button type="button" class="home-link as-btn" id="logoutBtn">로그아웃</button>
+    </div>
   </header>
 
   <section class="card preview-card" aria-label="홈페이지 배너 미리보기">
@@ -591,6 +666,27 @@ details.settings[open] .chev { transform: rotate(90deg); }
     </div>
   </details>
 
+  <details class="card settings" id="authSettings">
+    <summary>
+      <span class="summary-left"><span class="chev">▶</span><span>관리자 로그인 설정</span></span>
+      <span class="token-state is-connected" id="authModeBadge">설정됨</span>
+    </summary>
+    <div class="settings-body">
+      <p class="hint" style="margin-top:0;" id="authModeHint"></p>
+      <label class="label" for="hashOut" style="margin-top:12px;">설정 코드 (SHA-256 해시)</label>
+      <div class="token-row">
+        <input id="hashOut" type="text" readonly spellcheck="false">
+        <button type="button" class="ghost-btn" id="copyHashBtn">복사</button>
+      </div>
+      <p class="hint">여러 기기(민혁님 폰·아내분 폰)에서 같은 아이디·비밀번호로 로그인하려면, 이 설정 코드를 복사해 <b>admin.html</b> 파일 안의 <b>CONFIGURED_HASH</b> 값에 붙여넣어 주세요. 아이디·비밀번호 원문은 어디에도 저장되지 않아요.</p>
+      <div class="settings-actions">
+        <button type="button" class="secondary-btn" id="changeAuthBtn">아이디·비밀번호 변경</button>
+        <button type="button" class="text-btn danger" id="logoutBtn2">로그아웃</button>
+      </div>
+    </div>
+  </details>
+  </div>
+
   <footer class="foot">blumebagel.com 공지 관리 페이지 · 검색에 노출되지 않습니다</footer>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -603,6 +699,16 @@ details.settings[open] .chev { transform: rotate(90deg); }
   var FILE_PATH = "notice.json";
   var API_URL = "https://api.github.com/repos/" + REPO + "/contents/" + FILE_PATH;
   var TOKEN_KEY = "blume_admin_gh_token";
+
+  /* ===== 관리자 로그인 설정 =====
+     여러 기기(민혁님 폰·아내분 폰)에서 같은 아이디·비밀번호로 로그인하려면
+     admin.html → 관리자 로그인 설정 → "설정 코드" 값을 복사해
+     아래 따옴표 안에 그대로 붙여넣어 주세요. (64자리 SHA-256 해시)
+     비워 두면 이 브라우저(localStorage)에 저장된 설정을 사용합니다. */
+  var CONFIGURED_HASH = "";
+  var AUTH_HASH_KEY = "blume_admin_auth_hash";
+  var AUTH_SESSION_KEY = "blume_admin_session";
+  var AUTH_REMEMBER_KEY = "blume_admin_remember";
 
   var TYPE_INFO = {
     soldout: {
@@ -649,7 +755,37 @@ details.settings[open] .chev { transform: rotate(90deg); }
     toggleTokenBtn: document.getElementById("toggleToken"),
     saveTokenBtn: document.getElementById("saveTokenBtn"),
     clearTokenBtn: document.getElementById("clearTokenBtn"),
-    toast: document.getElementById("toast")
+    toast: document.getElementById("toast"),
+    authView: document.getElementById("authView"),
+    adminApp: document.getElementById("adminApp"),
+    authTitle: document.getElementById("authTitle"),
+    authSub: document.getElementById("authSub"),
+    loginForm: document.getElementById("loginForm"),
+    loginId: document.getElementById("loginId"),
+    loginPw: document.getElementById("loginPw"),
+    loginPwToggle: document.getElementById("loginPwToggle"),
+    loginRemember: document.getElementById("loginRemember"),
+    loginError: document.getElementById("loginError"),
+    loginBtn: document.getElementById("loginBtn"),
+    loginFoot: document.getElementById("loginFoot"),
+    resetLocalBtn: document.getElementById("resetLocalBtn"),
+    setupForm: document.getElementById("setupForm"),
+    setupId: document.getElementById("setupId"),
+    setupPw: document.getElementById("setupPw"),
+    setupPwToggle: document.getElementById("setupPwToggle"),
+    setupPw2: document.getElementById("setupPw2"),
+    setupToken: document.getElementById("setupToken"),
+    setupError: document.getElementById("setupError"),
+    setupSubmit: document.getElementById("setupSubmit"),
+    setupCancelBtn: document.getElementById("setupCancelBtn"),
+    logoutBtn: document.getElementById("logoutBtn"),
+    logoutBtn2: document.getElementById("logoutBtn2"),
+    authSettings: document.getElementById("authSettings"),
+    authModeBadge: document.getElementById("authModeBadge"),
+    authModeHint: document.getElementById("authModeHint"),
+    hashOut: document.getElementById("hashOut"),
+    copyHashBtn: document.getElementById("copyHashBtn"),
+    changeAuthBtn: document.getElementById("changeAuthBtn")
   };
 
   /* ---------- helpers ---------- */
@@ -1017,9 +1153,271 @@ details.settings[open] .chev { transform: rotate(90deg); }
       });
   }
 
+  /* ---------- admin login gate ---------- */
+  var setupMode = "initial";
+
+  function isHex64(v) { return /^[0-9a-fA-F]{64}$/.test(v || ""); }
+  function getConfiguredHash() {
+    var h = (CONFIGURED_HASH || "").trim();
+    return isHex64(h) ? h.toLowerCase() : "";
+  }
+  function getLocalHash() {
+    try {
+      var h = localStorage.getItem(AUTH_HASH_KEY) || "";
+      return isHex64(h) ? h.toLowerCase() : "";
+    } catch (e) { return ""; }
+  }
+  function getExpectedHash() {
+    return getConfiguredHash() || getLocalHash();
+  }
+  function sha256Hex(text) {
+    if (!window.crypto || !window.crypto.subtle) {
+      return Promise.reject(new Error("이 브라우저에서는 보안 연결(https)에서만 로그인할 수 있어요."));
+    }
+    return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+        return ("0" + b.toString(16)).slice(-2);
+      }).join("");
+    });
+  }
+  function credentialHash(id, pw) {
+    return sha256Hex(String(id).trim() + "\n" + String(pw));
+  }
+  function isLoggedIn() {
+    try {
+      if (sessionStorage.getItem(AUTH_SESSION_KEY) === "1" && getExpectedHash()) return true;
+      if (localStorage.getItem(AUTH_REMEMBER_KEY) === "1" && getExpectedHash()) return true;
+    } catch (e) {}
+    return false;
+  }
+  function showAuthError(node, msg) {
+    node.hidden = false;
+    node.textContent = msg;
+  }
+  function hideAuthError(node) {
+    node.hidden = true;
+    node.textContent = "";
+  }
+  function setModeBadge(text, cls) {
+    el.authModeBadge.textContent = text;
+    el.authModeBadge.classList.remove("is-connected", "is-hold");
+    if (cls) el.authModeBadge.classList.add(cls);
+  }
+  function renderAuthSettings() {
+    var codeHash = getConfiguredHash();
+    var localHash = getLocalHash();
+    el.hashOut.value = getExpectedHash();
+    if (codeHash) {
+      el.authModeHint.textContent = "지금은 admin.html에 고정된 설정 코드로 로그인하고 있어요. 아이디·비밀번호를 바꾸려면 새 설정 코드를 만들어 admin.html의 CONFIGURED_HASH에 반영해야 해요.";
+      el.changeAuthBtn.hidden = true;
+      setModeBadge("고정 해시 사용", "is-connected");
+    } else if (localHash) {
+      el.authModeHint.textContent = "이 휴대폰에만 저장된 관리자 설정을 사용 중이에요. 다른 기기에서도 같은 아이디·비밀번호로 로그인하려면 아래 설정 코드를 복사해 admin.html의 CONFIGURED_HASH에 붙여넣어 주세요.";
+      el.changeAuthBtn.hidden = false;
+      setModeBadge("이 기기 설정", "is-connected");
+    } else {
+      el.authModeHint.textContent = "아직 관리자 설정이 없어요.";
+      el.changeAuthBtn.hidden = true;
+      setModeBadge("미설정", "");
+    }
+  }
+  function showAuthView(view) {
+    el.adminApp.hidden = true;
+    el.authView.hidden = false;
+    el.loginForm.hidden = true;
+    el.setupForm.hidden = true;
+    hideAuthError(el.loginError);
+    hideAuthError(el.setupError);
+    if (view === "setup") {
+      el.authTitle.textContent = setupMode === "change" ? "관리자 정보 변경" : "초기 관리자 설정";
+      el.authSub.textContent = setupMode === "change"
+        ? "새로 사용할 관리자 아이디와 비밀번호를 입력해 주세요."
+        : "블루메베이글 공지 관리 페이지를 처음 여셨어요. 관리자 아이디와 비밀번호를 직접 정해 주세요.";
+      el.setupSubmit.textContent = setupMode === "change" ? "새 아이디·비밀번호 저장" : "관리자 설정 저장하고 시작하기";
+      el.setupCancelBtn.hidden = setupMode !== "change";
+      el.setupPw.placeholder = setupMode === "change" ? "새 비밀번호 (4자 이상)" : "4자 이상";
+      el.setupForm.hidden = false;
+      if (setupMode === "change") el.setupPw.focus(); else el.setupId.focus();
+    } else {
+      el.authTitle.textContent = "관리자 로그인";
+      el.authSub.textContent = "관리자 아이디와 비밀번호를 입력해 주세요.";
+      el.loginFoot.hidden = !!getConfiguredHash();
+      el.loginForm.hidden = false;
+      el.loginId.focus();
+    }
+  }
+  function openApp() {
+    el.authView.hidden = true;
+    el.adminApp.hidden = false;
+    renderAuthSettings();
+  }
+  function logout() {
+    try {
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+      localStorage.removeItem(AUTH_REMEMBER_KEY);
+    } catch (e) {}
+    el.loginPw.value = "";
+    el.loginId.value = "";
+    el.loginRemember.checked = false;
+    showAuthView(getExpectedHash() ? "login" : "setup");
+    showToast("로그아웃했어요");
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+
+  el.loginPwToggle.addEventListener("click", function () {
+    var showing = el.loginPw.type === "text";
+    el.loginPw.type = showing ? "password" : "text";
+    el.loginPwToggle.textContent = showing ? "보기" : "가리기";
+  });
+  el.setupPwToggle.addEventListener("click", function () {
+    var showing = el.setupPw.type === "text";
+    var next = showing ? "password" : "text";
+    el.setupPw.type = next;
+    el.setupPw2.type = next;
+    el.setupPwToggle.textContent = showing ? "보기" : "가리기";
+  });
+
+  el.loginForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    hideAuthError(el.loginError);
+    var id = el.loginId.value.trim();
+    var pw = el.loginPw.value;
+    if (!id || !pw) {
+      showAuthError(el.loginError, "아이디와 비밀번호를 모두 입력해 주세요.");
+      return;
+    }
+    var expected = getExpectedHash();
+    if (!expected) { showAuthView("setup"); return; }
+    el.loginBtn.disabled = true;
+    credentialHash(id, pw).then(function (h) {
+      el.loginBtn.disabled = false;
+      if (h === expected) {
+        try { sessionStorage.setItem(AUTH_SESSION_KEY, "1"); } catch (err) {}
+        try {
+          if (el.loginRemember.checked) localStorage.setItem(AUTH_REMEMBER_KEY, "1");
+          else localStorage.removeItem(AUTH_REMEMBER_KEY);
+        } catch (err) {}
+        el.loginPw.value = "";
+        openApp();
+        try { window.scrollTo(0, 0); } catch (err) {}
+      } else {
+        showAuthError(el.loginError, "아이디 또는 비밀번호가 맞지 않아요.");
+      }
+    }).catch(function (err) {
+      el.loginBtn.disabled = false;
+      showAuthError(el.loginError, (err && err.message) ? err.message : "로그인 중 문제가 생겼어요.");
+    });
+  });
+
+  el.setupForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    hideAuthError(el.setupError);
+    var id = el.setupId.value.trim();
+    var pw = el.setupPw.value;
+    var pw2 = el.setupPw2.value;
+    var tok = el.setupToken.value.trim();
+    if (id.length < 2) {
+      showAuthError(el.setupError, "아이디를 2자 이상 입력해 주세요.");
+      return;
+    }
+    if (pw.length < 4) {
+      showAuthError(el.setupError, "비밀번호를 4자 이상 입력해 주세요.");
+      return;
+    }
+    if (pw !== pw2) {
+      showAuthError(el.setupError, "비밀번호와 비밀번호 확인이 서로 달라요.");
+      return;
+    }
+    if (tok && /\s/.test(tok)) {
+      showAuthError(el.setupError, "GitHub 토큰에 공백이 있어요. 다시 확인해 주세요.");
+      return;
+    }
+    if (getConfiguredHash()) {
+      showAuthError(el.setupError, "지금은 admin.html에 고정된 설정 코드를 쓰고 있어요. 아이디·비밀번호는 admin.html의 CONFIGURED_HASH로 바꿔 주세요.");
+      return;
+    }
+    el.setupSubmit.disabled = true;
+    credentialHash(id, pw).then(function (h) {
+      try { localStorage.setItem(AUTH_HASH_KEY, h); } catch (err) {}
+      if (tok) setToken(tok);
+      try { sessionStorage.setItem(AUTH_SESSION_KEY, "1"); } catch (err) {}
+      el.setupId.value = "";
+      el.setupPw.value = "";
+      el.setupPw2.value = "";
+      el.setupToken.value = "";
+      el.setupSubmit.disabled = false;
+      renderTokenState();
+      var wasChange = setupMode === "change";
+      setupMode = "initial";
+      openApp();
+      try { window.scrollTo(0, 0); } catch (err) {}
+      if (wasChange) {
+        showToast("관리자 아이디·비밀번호가 바뀌었어요");
+      } else {
+        el.authSettings.open = true;
+        showToast("관리자 설정이 저장되었어요");
+      }
+    }).catch(function (err) {
+      el.setupSubmit.disabled = false;
+      showAuthError(el.setupError, (err && err.message) ? err.message : "저장 중 문제가 생겼어요.");
+    });
+  });
+
+  el.setupCancelBtn.addEventListener("click", function () {
+    setupMode = "initial";
+    openApp();
+  });
+
+  el.resetLocalBtn.addEventListener("click", function () {
+    if (getConfiguredHash()) return;
+    setupMode = "initial";
+    showAuthView("setup");
+    showAuthError(el.setupError, "새로 설정하면 이 기기에 저장된 관리자 아이디·비밀번호가 바뀌어요.");
+  });
+
+  el.changeAuthBtn.addEventListener("click", function () {
+    if (getConfiguredHash()) return;
+    setupMode = "change";
+    showAuthView("setup");
+  });
+
+  el.logoutBtn.addEventListener("click", logout);
+  el.logoutBtn2.addEventListener("click", logout);
+
+  function copyHashFallback() {
+    el.hashOut.focus();
+    el.hashOut.select();
+    try { document.execCommand("copy"); } catch (e) {}
+  }
+  el.copyHashBtn.addEventListener("click", function () {
+    var h = getExpectedHash();
+    if (!h) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(h).then(function () {
+        showToast("설정 코드를 복사했어요");
+      }).catch(function () {
+        copyHashFallback();
+        showToast("설정 코드를 복사했어요");
+      });
+    } else {
+      copyHashFallback();
+      showToast("설정 코드를 복사했어요");
+    }
+  });
+
+  function initAuth() {
+    if (isLoggedIn()) {
+      openApp();
+    } else {
+      setupMode = "initial";
+      showAuthView(getExpectedHash() ? "login" : "setup");
+    }
+  }
+
   renderTokenState();
   renderForm();
   loadLiveNotice();
+  initAuth();
   setInterval(function () { if (!state.active) renderPreview(); }, 30000);
 })();
 </script>
