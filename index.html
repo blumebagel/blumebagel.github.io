@@ -887,11 +887,14 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     }
     return POPULAR_MENUS.filter(function (name) { return !out[name]; });
   }
+  function recommendText(name) {
+    return name.length >= 18 ? "🥯 " + name : "🥯 " + name + " 어때요?";
+  }
   function openSlides() {
     const slides = [{ badge: OPEN_BADGE, text: weatherText() }];
     const menus = availableMenus();
     for (let i = 0; i < menus.length; i++) {
-      slides.push({ badge: RECOMMEND_BADGE, text: "🥯 " + menus[i] + " 어때요?" });
+      slides.push({ badge: RECOMMEND_BADGE, text: recommendText(menus[i]) });
     }
     return slides;
   }

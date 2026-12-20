@@ -924,10 +924,13 @@ details.settings[open] .chev { transform: rotate(90deg); }
       return state.soldout_menus.indexOf(name) === -1;
     });
   }
+  function recommendText(name) {
+    return name.length >= 18 ? "🥯 " + name : "🥯 " + name + " 어때요?";
+  }
   function previewSlides() {
     var slides = [{ badge: OPEN_BADGE, text: weatherText() }];
     availableMenus().forEach(function (name) {
-      slides.push({ badge: RECOMMEND_BADGE, text: "🥯 " + name + " 어때요?" });
+      slides.push({ badge: RECOMMEND_BADGE, text: recommendText(name) });
     });
     return slides;
   }
