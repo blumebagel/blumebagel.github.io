@@ -688,7 +688,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
       <h2>추천 메뉴 품절 제외</h2>
       <span class="preview-state" id="soldoutCount">0개 제외</span>
     </div>
-    <p class="hint" style="margin-top:0;">먹깨비에서 품절된 인기 단품 메뉴를 체크하면 저장 시 홈페이지 낮 시간대 교차 순환에서 '오늘의 추천'에서는 빠지고 '품절 안내'로 표시돼요. (세트 메뉴는 추천에서 제외) 공지를 켜 두면 사장님 공지가 우선 표시돼요.</p>
+    <p class="hint" style="margin-top:0;">먹깨비에서 품절된 인기 단품 메뉴를 체크하면 저장 시 홈페이지 낮 시간대 교차 순환에서 '당일 인기 메뉴'에서는 빠지고 '품절 안내'로 표시돼요. (세트 메뉴는 제외) 공지를 켜 두면 사장님 공지가 우선 표시돼요.</p>
     <div class="menu-check-list" id="soldoutMenuList"></div>
   </section>
 
@@ -790,7 +790,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
   };
   var OPEN_BADGE = "영업 안내";
   var OPEN_FALLBACK = "🥯 오늘도 정상 영업 중입니다 (09:00–18:00)";
-  var RECOMMEND_BADGE = "오늘의 추천";
+  var RECOMMEND_BADGE = "당일 인기";
   var SOLD_BADGE = "품절 안내";
   var WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,weather_code&timezone=Asia/Seoul";
   var WEATHER_KEY = "blume_weather_v1";
@@ -920,9 +920,12 @@ details.settings[open] .chev { transform: rotate(90deg); }
     return { emoji: "🌤️", label: "맑음" };
   }
   function weatherText() {
-    if (!weather) return OPEN_FALLBACK;
+    var day = kstNow().getDay();
+    var nohyeongClosed = day === 1 || day === 2;
+    if (!weather) return nohyeongClosed ? "🥯 본점 정상 영업 중 (오늘 노형점 휴무)" : OPEN_FALLBACK;
     var info = wmoInfo(weather.code);
     var t = Math.round(weather.temp) || 0;
+    if (nohyeongClosed) return info.emoji + " 제주 " + info.label + " " + t + "°C · 영업 중 (노형점 휴무)";
     return info.emoji + " 오늘 제주 " + info.label + " " + t + "°C · 정상 영업 중";
   }
   function availableMenus() {
@@ -931,7 +934,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
     });
   }
   function recommendText(name) {
-    return name.length >= 18 ? "🥯 " + name : "🥯 " + name + " 어때요?";
+    return "🥯 " + name;
   }
   var measureCtx = null;
   function measureTextWidth(text) {
@@ -1119,7 +1122,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
       el.previewState.textContent = "자동 표시";
       el.previewState.classList.add("is-auto");
       var soldoutN = state.soldout_menus.length;
-      el.previewHint.textContent = "지금은 영업시간(09:00–18:00)이라 공지를 꺼도 낮에는 '영업 안내'(제주 날씨·정상 영업), '오늘의 추천'(인기 단품 메뉴 한 가지씩 순환)" + (soldoutN ? ", '품절 안내'(체크한 품절 메뉴 " + soldoutN + "개)" : "") + "가 5초 간격으로 번갈아 자동 표시돼요." + (soldoutN ? " 품절 체크한 메뉴는 추천에서 빠져요." : "") + " 사장님 공지를 켜면 그 공지가 우선 표시돼요.";
+      el.previewHint.textContent = "지금은 영업시간(09:00–18:00)이라 공지를 꺼도 낮에는 '영업 안내'(제주 날씨·정상 영업, 월·화요일은 노형점 휴무 표기), '당일 인기'(인기 단품 메뉴 한 가지씩 순환)" + (soldoutN ? ", '품절 안내'(체크한 품절 메뉴 " + soldoutN + "개)" : "") + "가 5초 간격으로 번갈아 자동 표시돼요." + (soldoutN ? " 품절 체크한 메뉴는 당일 인기 메뉴에서 빠져요." : "") + " 사장님 공지를 켜면 그 공지가 우선 표시돼요.";
     }
   }
 
@@ -1198,7 +1201,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
     el.active.checked = state.active;
     el.toggleSub.textContent = state.active
       ? "켜짐 · 저장하면 홈페이지에 공지가 표시돼요."
-      : "꺼짐 · 낮(09:00–18:00)에는 제주 날씨·정상 영업 안내, 인기 메뉴 추천, 품절 안내가 번갈아, 밤에는 영업종료 안내가 자동으로 표시돼요.";
+      : "꺼짐 · 낮(09:00–18:00)에는 제주 날씨·정상 영업 안내(월·화 노형점 휴무 포함), 당일 인기 메뉴, 품절 안내가 번갈아, 밤에는 영업종료 안내가 자동으로 표시돼요.";
     el.segBtns.forEach(function (b) {
       var on = b.getAttribute("data-type") === state.type;
       b.classList.toggle("is-active", on);

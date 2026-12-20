@@ -156,7 +156,7 @@ body {
   text-overflow: ellipsis;
 }
 .notice-text.is-hours {
-  font-size: clamp(0.66rem, 2.75vw, 0.78rem);
+  font-size: clamp(0.64rem, 2.75vw, 0.78rem);
 }
 .notice-badge, .notice-text {
   transition: opacity 0.24s ease;
@@ -807,7 +807,7 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
   };
   const OPEN_BADGE = "영업 안내";
   const OPEN_FALLBACK = "🥯 오늘도 정상 영업 중입니다 (09:00–18:00)";
-  const RECOMMEND_BADGE = "오늘의 추천";
+  const RECOMMEND_BADGE = "당일 인기";
   const SOLD_BADGE = "품절 안내";
   const WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,weather_code&timezone=Asia/Seoul";
   const WEATHER_KEY = "blume_weather_v1";
@@ -880,9 +880,12 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     return { emoji: "🌤️", label: "맑음" };
   }
   function weatherText() {
-    if (!weather) return OPEN_FALLBACK;
+    const day = kstNow().getDay();
+    const nohyeongClosed = day === 1 || day === 2;
+    if (!weather) return nohyeongClosed ? "🥯 본점 정상 영업 중 (오늘 노형점 휴무)" : OPEN_FALLBACK;
     const info = wmoInfo(weather.code);
     const t = Math.round(weather.temp) || 0;
+    if (nohyeongClosed) return info.emoji + " 제주 " + info.label + " " + t + "°C · 영업 중 (노형점 휴무)";
     return info.emoji + " 오늘 제주 " + info.label + " " + t + "°C · 정상 영업 중";
   }
   function soldoutNames() {
@@ -901,7 +904,7 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     return POPULAR_MENUS.filter(function (name) { return out.indexOf(name) === -1; });
   }
   function recommendText(name) {
-    return name.length >= 18 ? "🥯 " + name : "🥯 " + name + " 어때요?";
+    return "🥯 " + name;
   }
   let measureCtx = null;
   function measureTextWidth(text) {
