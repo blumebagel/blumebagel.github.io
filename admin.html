@@ -120,10 +120,12 @@ h2 {
 .preview-state.is-hold { background: rgba(230, 25, 56, 0.1); color: var(--holiday); }
 
 /* Preview */
+.preview-card { padding-left: 0; padding-right: 0; overflow: hidden; }
+.preview-card .card-head, .preview-card > .hint { padding-left: 16px; padding-right: 16px; }
 .preview-shell {
-  border: 1px dashed var(--line);
-  border-radius: 12px;
-  padding: 12px;
+  border-top: 1px dashed var(--line);
+  border-bottom: 1px dashed var(--line);
+  padding: 12px 16px;
   background: var(--bg);
 }
 .mock-tagline {
@@ -189,6 +191,9 @@ h2 {
 .notice-text.is-placeholder {
   color: var(--ink-muted);
   font-weight: 500;
+}
+.notice-text.is-hours {
+  font-size: clamp(0.66rem, 2.75vw, 0.78rem);
 }
 @media (prefers-color-scheme: dark) {
   .notice-bar { background: rgba(234, 102, 56, 0.14); border-color: rgba(234, 102, 56, 0.3); }
@@ -484,7 +489,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
     <a class="home-link" href="https://blumebagel.com/" target="_blank" rel="noopener">홈페이지 보기 ↗</a>
   </header>
 
-  <section class="card" aria-label="홈페이지 배너 미리보기">
+  <section class="card preview-card" aria-label="홈페이지 배너 미리보기">
     <div class="card-head">
       <h2>홈페이지 미리보기</h2>
       <span class="preview-state" id="previewState">꺼짐</span>
@@ -689,7 +694,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
   function renderPreview() {
     var closedNow = isClosedHours();
     var hasText = state.text.trim() !== "";
-    var showBar = false, holiday = false, badge = "", text = "", placeholder = false;
+    var showBar = false, holiday = false, badge = "", text = "", placeholder = false, hours = false;
 
     if (state.active) {
       showBar = true;
@@ -705,6 +710,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
       showBar = true;
       badge = CLOSED_NOTICE.badge;
       text = CLOSED_NOTICE.text;
+      hours = true;
     }
 
     el.bar.style.display = showBar ? "flex" : "none";
@@ -713,6 +719,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
     el.badge.textContent = badge;
     el.text.textContent = text;
     el.text.classList.toggle("is-placeholder", placeholder);
+    el.text.classList.toggle("is-hours", hours);
 
     el.previewState.classList.remove("is-on", "is-auto", "is-hold");
     if (showBar && state.active && hasText) {

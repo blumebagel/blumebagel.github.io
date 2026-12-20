@@ -155,6 +155,9 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.notice-text.is-hours {
+  font-size: clamp(0.66rem, 2.75vw, 0.78rem);
+}
 @media (prefers-color-scheme: dark) {
   .notice-bar { background: rgba(234, 102, 56, 0.14); border-color: rgba(234, 102, 56, 0.3); }
   .notice-bar.is-holiday { background: rgba(230, 25, 56, 0.16); border-color: rgba(230, 25, 56, 0.35); }
@@ -797,7 +800,7 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     return mins < 9 * 60 || mins >= 18 * 60;
   }
   function render() {
-    let show = false, badge = "", text = "", holiday = false;
+    let show = false, badge = "", text = "", holiday = false, hours = false;
     if (notice && notice.active === true && typeof notice.text === "string" && notice.text.trim() !== "") {
       show = true;
       text = notice.text.trim();
@@ -807,6 +810,7 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
       show = true;
       badge = CLOSED_NOTICE.badge;
       text = CLOSED_NOTICE.text;
+      hours = true;
     }
     if (!show) {
       bar.style.display = "none";
@@ -814,6 +818,7 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     }
     badgeEl.textContent = badge;
     textEl.textContent = text;
+    textEl.classList.toggle("is-hours", hours);
     bar.classList.toggle("is-holiday", holiday);
     bar.style.display = "flex";
   }
