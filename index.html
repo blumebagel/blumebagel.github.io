@@ -808,6 +808,7 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
   const OPEN_BADGE = "영업 안내";
   const OPEN_FALLBACK = "🥯 오늘도 정상 영업 중입니다 (09:00–18:00)";
   const RECOMMEND_BADGE = "오늘의 추천";
+  const SOLD_BADGE = "품절 안내";
   const WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,weather_code&timezone=Asia/Seoul";
   const WEATHER_KEY = "blume_weather_v1";
   const WEATHER_TTL = 20 * 60 * 1000;
@@ -815,13 +816,18 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
   const ROTATE_MS = 5000;
   const FADE_MS = 240;
   const POPULAR_MENUS = [
-    "버터롤 베이글",
-    "시오(소금) 베이글",
     "치킨 크랜베리 베이글 샌드위치",
+    "버터롤 베이글",
+    "플레인 베이글",
+    "블루베리 베이글",
+    "명란마요 베이글",
     "연어 베이글 샌드위치",
-    "무화과 허브 잠봉 베이글 샌드위치",
     "제주 수제 잠봉뵈르 베이글 샌드위치",
-    "소보로 앙버터 베이글"
+    "시오(소금) 베이글",
+    "트리플 치즈 베이글",
+    "블루베리 크림치즈",
+    "감자 베이컨 수프 (250g)",
+    "통밀 베이글"
   ];
   const bar = document.getElementById("noticeBar");
   const badgeEl = document.getElementById("noticeBadge");
@@ -879,23 +885,59 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     const t = Math.round(weather.temp) || 0;
     return info.emoji + " 오늘 제주 " + info.label + " " + t + "°C · 정상 영업 중";
   }
-  function availableMenus() {
-    const out = {};
+  function soldoutNames() {
     const list = (notice && Array.isArray(notice.soldout_menus)) ? notice.soldout_menus : [];
+    const out = [];
     for (let i = 0; i < list.length; i++) {
-      if (typeof list[i] === "string") out[list[i].trim()] = true;
+      if (typeof list[i] === "string") {
+        const nm = list[i].trim();
+        if (nm && out.indexOf(nm) === -1) out.push(nm);
+      }
     }
-    return POPULAR_MENUS.filter(function (name) { return !out[name]; });
+    return out;
+  }
+  function availableMenus() {
+    const out = soldoutNames();
+    return POPULAR_MENUS.filter(function (name) { return out.indexOf(name) === -1; });
   }
   function recommendText(name) {
     return name.length >= 18 ? "🥯 " + name : "🥯 " + name + " 어때요?";
   }
+  let measureCtx = null;
+  function measureTextWidth(text) {
+    const cs = window.getComputedStyle(textEl);
+    if (!measureCtx) measureCtx = document.createElement("canvas").getContext("2d");
+    measureCtx.font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+    if ("letterSpacing" in measureCtx) measureCtx.letterSpacing = cs.letterSpacing;
+    return measureCtx.measureText(text).width;
+  }
+  function fitSoldoutText(names) {
+    const prefix = "현재 품절: ";
+    const n = names.length;
+    const full = prefix + names.join(", ");
+    const max = textEl.clientWidth - 1;
+    if (!max || measureTextWidth(full) <= max) return full;
+    for (let take = n - 1; take >= 1; take--) {
+      const s = prefix + names.slice(0, take).join(", ") + " 외 " + (n - take) + "종";
+      if (measureTextWidth(s) <= max) return s;
+    }
+    const one = prefix + names[0] + (n > 1 ? " 외 " + (n - 1) + "종" : "");
+    if (measureTextWidth(one) <= max) return one;
+    return "품절 메뉴 " + n + "종";
+  }
+  function soldoutSlide() {
+    const names = soldoutNames();
+    if (!names.length) return null;
+    return { badge: SOLD_BADGE, text: fitSoldoutText(names), holiday: true };
+  }
   function openSlides() {
-    const slides = [{ badge: OPEN_BADGE, text: weatherText() }];
+    const slides = [{ badge: OPEN_BADGE, text: weatherText(), holiday: false }];
     const menus = availableMenus();
     for (let i = 0; i < menus.length; i++) {
-      slides.push({ badge: RECOMMEND_BADGE, text: recommendText(menus[i]) });
+      slides.push({ badge: RECOMMEND_BADGE, text: recommendText(menus[i]), holiday: false });
     }
+    const so = soldoutSlide();
+    if (so) slides.push(so);
     return slides;
   }
   function ensureWeather() {
@@ -928,10 +970,12 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     bar.style.display = "flex";
   }
   function applySlide() {
+    bar.style.display = "flex";
+    textEl.classList.add("is-hours");
     const slides = openSlides();
     if (slideIndex >= slides.length) slideIndex = 0;
     const slide = slides[slideIndex];
-    setBar(slide.badge, slide.text, false, true);
+    setBar(slide.badge, slide.text, !!slide.holiday, true);
   }
   function stopRotation() {
     if (rotTimer) { clearTimeout(rotTimer); rotTimer = null; }
