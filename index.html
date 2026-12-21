@@ -1082,6 +1082,64 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
   setInterval(render, 30000);
 })();
 </script>
+<script>
+(function initPhotos() {
+  var tiles = document.querySelectorAll(".visual-grid .visual-tile");
+  if (!tiles.length) return;
+  var defaultSrcs = [];
+  for (var t = 0; t < tiles.length; t++) {
+    var im = tiles[t].querySelector("img");
+    defaultSrcs.push(im ? (im.getAttribute("src") || "") : "");
+  }
+  function setCaption(tile, text) {
+    var cap = tile.querySelector(".visual-caption");
+    if (!cap) return;
+    var raw = String(text || "").trim();
+    if (!raw) return;
+    var parts = raw.split("·");
+    var kicker = "", label = raw;
+    if (parts.length >= 2) {
+      var a = parts[0].trim();
+      var b = parts.slice(1).join("·").trim();
+      if (a && b) { kicker = a; label = b; }
+    }
+    cap.textContent = "";
+    if (kicker) {
+      var k = document.createElement("span");
+      k.className = "visual-kicker";
+      k.textContent = kicker;
+      cap.appendChild(k);
+    }
+    var l = document.createElement("span");
+    l.className = "visual-label";
+    l.textContent = label;
+    cap.appendChild(l);
+  }
+  function applyPhoto(i, slot) {
+    var tile = tiles[i];
+    if (!tile || !slot) return;
+    var img = tile.querySelector("img");
+    var src = (typeof slot.image === "string") ? slot.image.trim() : "";
+    if (img && src) {
+      var idx = i;
+      img.onerror = function () {
+        img.onerror = null;
+        if (defaultSrcs[idx]) img.src = defaultSrcs[idx];
+      };
+      img.src = src;
+    }
+    var capText = (typeof slot.caption === "string") ? slot.caption.trim() : "";
+    if (capText) setCaption(tile, capText);
+  }
+  fetch("./photos.json?t=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (data) {
+      var slots = (data && Array.isArray(data.slots)) ? data.slots : [];
+      for (var i = 0; i < tiles.length && i < slots.length; i++) applyPhoto(i, slots[i]);
+    })
+    .catch(function () {});
+})();
+</script>
 <audio id="bgmAudio" src="bgm.mp3" loop preload="none"></audio>
 <script>
 (function () {
