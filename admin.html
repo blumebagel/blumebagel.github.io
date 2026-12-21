@@ -554,6 +554,113 @@ details.settings[open] .chev { transform: rotate(90deg); }
 .link-btn { border: 0; background: none; padding: 0; font-family: var(--font); font-size: inherit; font-weight: 700; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .top-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
 .home-link.as-btn { font-family: var(--font); cursor: pointer; }
+
+/* Photo management */
+.photo-slot {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+.photo-slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.photo-slot-head .label { margin-bottom: 0; font-size: 0.86rem; }
+.photo-slot-tag {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--subtle);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.photo-slot-tag.is-new { background: rgba(217, 84, 39, 0.12); color: var(--accent); }
+.photo-slot-tag.is-reset { background: rgba(230, 25, 56, 0.1); color: var(--holiday); }
+.photo-preview {
+  position: relative;
+  width: 100%;
+  max-width: 190px;
+  aspect-ratio: 4 / 5;
+  margin: 0 auto;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+}
+.photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.photo-default {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+.photo-default span {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  opacity: 0.9;
+  word-break: keep-all;
+}
+.photo-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.photo-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  opacity: 0;
+}
+.photo-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 18px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.photo-pick.is-disabled { opacity: 0.55; pointer-events: none; }
+.photo-actions { position: relative; }
+.photo-reset { padding: 10px 6px; }
+.photo-caption-field { margin-top: 14px; }
+.photo-caption-field .label { margin-bottom: 6px; }
+.photo-save-btn { margin-top: 16px; }
+.result.info {
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
 </style>
 </head>
 <body>
@@ -696,6 +803,57 @@ details.settings[open] .chev { transform: rotate(90deg); }
   <section aria-label="저장">
     <button type="button" class="save-btn" id="saveBtn">저장하고 홈페이지에 반영하기</button>
     <div class="result" id="result" role="status" aria-live="polite" hidden></div>
+  </section>
+
+  <section class="card" aria-label="중앙 음식 사진 2장 관리">
+    <div class="card-head">
+      <h2>중앙 음식 사진 2장 관리</h2>
+      <span class="preview-state" id="photoState">기본 사진</span>
+    </div>
+    <p class="hint" style="margin-top:0;">홈페이지 중앙에 보이는 음식 사진 2장과 사진 아래 문구를 바꿀 수 있어요. 폰 앨범에서 고른 사진은 자동으로 최적화되고, <b>사진 변경 저장</b>을 누르면 약 1분 안에 홈페이지에 반영돼요.</p>
+
+    <div class="photo-slot" data-slot="0">
+      <div class="photo-slot-head">
+        <p class="label">사진 1 · 왼쪽</p>
+        <span class="photo-slot-tag" id="photoTag0">기본 사진</span>
+      </div>
+      <div class="photo-preview">
+        <img id="photoPreview0" alt="사진 1 미리보기" hidden>
+        <div class="photo-default" id="photoDefault0">기본 사진<span>제주 로컬 브랜드 · 블루메베이글</span></div>
+      </div>
+      <div class="photo-actions">
+        <input type="file" id="photoFile0" accept="image/*" class="photo-file-input">
+        <label class="ghost-btn photo-pick" id="photoPick0" for="photoFile0">사진 선택</label>
+        <button type="button" class="text-btn danger photo-reset" id="photoReset0">기본으로 되돌리기</button>
+      </div>
+      <div class="field photo-caption-field">
+        <label class="label" for="photoCaption0">아래 문구 (캡션)</label>
+        <input type="text" id="photoCaption0" maxlength="40" autocomplete="off" placeholder="비우면 기본: 제주 로컬 브랜드 · 블루메베이글">
+      </div>
+    </div>
+
+    <div class="photo-slot" data-slot="1">
+      <div class="photo-slot-head">
+        <p class="label">사진 2 · 오른쪽</p>
+        <span class="photo-slot-tag" id="photoTag1">기본 사진</span>
+      </div>
+      <div class="photo-preview">
+        <img id="photoPreview1" alt="사진 2 미리보기" hidden>
+        <div class="photo-default" id="photoDefault1">기본 사진<span>겨울 시즌 신메뉴 · 씨앗 호떡 베이글</span></div>
+      </div>
+      <div class="photo-actions">
+        <input type="file" id="photoFile1" accept="image/*" class="photo-file-input">
+        <label class="ghost-btn photo-pick" id="photoPick1" for="photoFile1">사진 선택</label>
+        <button type="button" class="text-btn danger photo-reset" id="photoReset1">기본으로 되돌리기</button>
+      </div>
+      <div class="field photo-caption-field">
+        <label class="label" for="photoCaption1">아래 문구 (캡션)</label>
+        <input type="text" id="photoCaption1" maxlength="40" autocomplete="off" placeholder="비우면 기본: 겨울 시즌 신메뉴 · 씨앗 호떡 베이글">
+      </div>
+    </div>
+
+    <button type="button" class="save-btn photo-save-btn" id="photoSaveBtn">사진 변경 저장</button>
+    <div class="result" id="photoResult" role="status" aria-live="polite" hidden></div>
   </section>
 
   <details class="card settings" id="settings">
@@ -874,6 +1032,40 @@ details.settings[open] .chev { transform: rotate(90deg); }
     copyHashBtn: document.getElementById("copyHashBtn"),
     changeAuthBtn: document.getElementById("changeAuthBtn")
   };
+
+  /* ---------- photo management state ---------- */
+  var PHOTOS_PATH = "photos.json";
+  var PHOTO_PATHS = ["images/main-photo-1.jpg", "images/main-photo-2.jpg"];
+  var PHOTO_MAX_DIM = 1200;
+  var PHOTO_QUALITY = 0.85;
+  var photoEl = {
+    state: document.getElementById("photoState"),
+    saveBtn: document.getElementById("photoSaveBtn"),
+    result: document.getElementById("photoResult"),
+    slots: [0, 1].map(function (i) {
+      return {
+        preview: document.getElementById("photoPreview" + i),
+        def: document.getElementById("photoDefault" + i),
+        tag: document.getElementById("photoTag" + i),
+        file: document.getElementById("photoFile" + i),
+        pick: document.getElementById("photoPick" + i),
+        reset: document.getElementById("photoReset" + i),
+        caption: document.getElementById("photoCaption" + i)
+      };
+    })
+  };
+  function newPhotoWork() {
+    return {
+      liveImage: "",
+      liveCaption: "",
+      pendingDataUrl: null,
+      previewDataUrl: null,
+      removeImage: false,
+      optimizing: false,
+      caption: ""
+    };
+  }
+  var photoWork = [newPhotoWork(), newPhotoWork()];
 
   /* ---------- helpers ---------- */
   function kstNow() {
@@ -1715,9 +1907,361 @@ details.settings[open] .chev { transform: rotate(90deg); }
     }
   }
 
+  /* ---------- photo management ---------- */
+  function normalizePhotoSlots(data) {
+    var list = (data && Array.isArray(data.slots)) ? data.slots : [];
+    return [0, 1].map(function (i) {
+      var sl = (list[i] && typeof list[i] === "object") ? list[i] : {};
+      return {
+        image: (typeof sl.image === "string") ? sl.image.trim() : "",
+        caption: (typeof sl.caption === "string") ? sl.caption.trim() : ""
+      };
+    });
+  }
+  function photoPreviewSrc(w) {
+    if (w.previewDataUrl) return w.previewDataUrl;
+    if (!w.removeImage && w.liveImage) return w.liveImage;
+    return "";
+  }
+  function renderPhotoSlot(i) {
+    var w = photoWork[i];
+    var p = photoEl.slots[i];
+    var src = photoPreviewSrc(w);
+    if (src) {
+      if (p.preview.getAttribute("src") !== src) p.preview.src = src;
+      p.preview.hidden = false;
+      p.def.hidden = true;
+    } else {
+      p.preview.hidden = true;
+      p.preview.removeAttribute("src");
+      p.def.hidden = false;
+    }
+    if (document.activeElement !== p.caption && p.caption.value !== w.caption) {
+      p.caption.value = w.caption;
+    }
+    var tagText = "기본 사진", tagCls = "";
+    if (w.optimizing) { tagText = "사진 최적화 중..."; tagCls = "is-new"; }
+    else if (w.pendingDataUrl) { tagText = "새 사진 선택됨 · 저장 전"; tagCls = "is-new"; }
+    else if (w.removeImage && (w.liveImage || w.liveCaption)) { tagText = "기본으로 되돌리기 · 저장 전"; tagCls = "is-reset"; }
+    else if (w.liveImage) { tagText = "업로드된 사진 사용 중"; tagCls = "is-new"; }
+    else if (w.liveCaption) { tagText = "문구 직접 설정"; tagCls = "is-new"; }
+    p.tag.textContent = tagText;
+    p.tag.className = "photo-slot-tag" + (tagCls ? " " + tagCls : "");
+    p.pick.classList.toggle("is-disabled", !!w.optimizing);
+  }
+  function photoSlotDirty(i) {
+    var w = photoWork[i];
+    if (w.optimizing) return false;
+    if (w.pendingDataUrl) return true;
+    if (w.removeImage && w.liveImage) return true;
+    if (w.caption.trim() !== w.liveCaption) return true;
+    return false;
+  }
+  function updatePhotoStateBadge() {
+    var dirtyCount = 0, customCount = 0;
+    for (var i = 0; i < 2; i++) {
+      if (photoSlotDirty(i)) dirtyCount++;
+      if (photoWork[i].liveImage || photoWork[i].liveCaption) customCount++;
+    }
+    photoEl.state.classList.remove("is-on", "is-auto", "is-hold");
+    if (dirtyCount) {
+      photoEl.state.textContent = "저장 전 변경 " + dirtyCount + "건";
+      photoEl.state.classList.add("is-hold");
+    } else if (customCount) {
+      photoEl.state.textContent = "직접 설정 " + customCount + "개";
+      photoEl.state.classList.add("is-on");
+    } else {
+      photoEl.state.textContent = "기본 사진";
+      photoEl.state.classList.add("is-auto");
+    }
+  }
+  function renderPhotoForm() {
+    renderPhotoSlot(0);
+    renderPhotoSlot(1);
+    updatePhotoStateBadge();
+  }
+  function showPhotoResult(kind, msg) {
+    photoEl.result.hidden = false;
+    photoEl.result.className = "result" + (kind ? " " + kind : "");
+    photoEl.result.textContent = msg;
+  }
+  function hidePhotoResult() {
+    photoEl.result.hidden = true;
+    photoEl.result.textContent = "";
+  }
+  function setPhotoSaving(saving) {
+    photoEl.saveBtn.disabled = saving;
+    photoEl.saveBtn.textContent = saving ? "저장 중..." : "사진 변경 저장";
+  }
+  function optimizeImageFile(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type || "")) {
+        reject(new Error("이미지 파일만 선택할 수 있어요."));
+        return;
+      }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w0 = img.naturalWidth || img.width;
+          var h0 = img.naturalHeight || img.height;
+          if (!w0 || !h0) throw new Error("empty image");
+          var scale = Math.min(1, PHOTO_MAX_DIM / Math.max(w0, h0));
+          var cw = Math.max(1, Math.round(w0 * scale));
+          var ch = Math.max(1, Math.round(h0 * scale));
+          var canvas = document.createElement("canvas");
+          canvas.width = cw;
+          canvas.height = ch;
+          var ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var dataUrl = canvas.toDataURL("image/jpeg", PHOTO_QUALITY);
+          URL.revokeObjectURL(url);
+          if (dataUrl.indexOf("data:image/jpeg") !== 0) throw new Error("encode failed");
+          resolve(dataUrl);
+        } catch (e) {
+          URL.revokeObjectURL(url);
+          reject(new Error("사진을 처리하지 못했어요. 다른 사진으로 다시 시도해 주세요."));
+        }
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error("사진을 불러오지 못했어요. 다른 사진으로 다시 시도해 주세요."));
+      };
+      img.src = url;
+    });
+  }
+  function b64DecodeUtf8(b64) {
+    var clean = String(b64 || "").replace(/\s+/g, "");
+    var bin = atob(clean);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (typeof TextDecoder === "function") return new TextDecoder("utf-8").decode(bytes);
+    var out = "";
+    for (var j = 0; j < bytes.length; j++) out += "%" + ("0" + bytes[j].toString(16)).slice(-2);
+    return decodeURIComponent(out);
+  }
+  function contentsUrl(path) {
+    return "https://api.github.com/repos/" + REPO + "/contents/" + path;
+  }
+  function ghGetFile(path, token) {
+    return fetch(contentsUrl(path) + "?ref=main&t=" + Date.now(), {
+      method: "GET",
+      cache: "no-store",
+      headers: authHeaders(token)
+    }).then(function (r) {
+      if (r.ok) return r.json();
+      if (r.status === 404) return null;
+      throw new Error(ghError(r.status));
+    });
+  }
+  function ghPutFile(path, token, base64Content, message) {
+    var attempt = 0;
+    function run() {
+      return ghGetFile(path, token).then(function (d) {
+        var body = { message: message, content: base64Content, branch: "main" };
+        if (d && d.sha) body.sha = d.sha;
+        return fetch(contentsUrl(path), {
+          method: "PUT",
+          cache: "no-store",
+          headers: Object.assign({ "Content-Type": "application/json" }, authHeaders(token)),
+          body: JSON.stringify(body)
+        });
+      }).then(function (p) {
+        if (p.ok) return p.json();
+        if (p.status === 409 && attempt < 2) { attempt++; return run(); }
+        throw new Error(ghError(p.status));
+      });
+    }
+    return run();
+  }
+  function applyPhotoChanges(slots, changes, nowIso) {
+    var out = [];
+    for (var i = 0; i < 2; i++) {
+      var src = (slots && slots[i] && typeof slots[i] === "object") ? slots[i] : {};
+      var item = {
+        image: (typeof src.image === "string") ? src.image : "",
+        caption: (typeof src.caption === "string") ? src.caption : "",
+        updated_at: (typeof src.updated_at === "string") ? src.updated_at : ""
+      };
+      var ch = changes[i];
+      if (ch.image !== undefined) { item.image = ch.image; item.updated_at = nowIso; }
+      if (ch.caption !== undefined) { item.caption = ch.caption; item.updated_at = nowIso; }
+      out.push(item);
+    }
+    return { slots: out };
+  }
+  function putPhotosJson(token, changes, nowIso) {
+    var attempt = 0;
+    function run() {
+      return ghGetFile(PHOTOS_PATH, token).then(function (d) {
+        var current = null;
+        if (d && d.content) {
+          try { current = JSON.parse(b64DecodeUtf8(d.content)); } catch (e) { current = null; }
+        }
+        var payload = applyPhotoChanges(current && current.slots, changes, nowIso);
+        var content = b64Encode(JSON.stringify(payload, null, 2) + "\n");
+        var kinds = [];
+        if (changes[0].image !== undefined || changes[1].image !== undefined) kinds.push("사진");
+        if (changes[0].caption !== undefined || changes[1].caption !== undefined) kinds.push("문구");
+        var message = "중앙 음식 " + (kinds.length ? kinds.join("·") : "사진") + " 업데이트";
+        var body = { message: message, content: content, branch: "main" };
+        if (d && d.sha) body.sha = d.sha;
+        return fetch(contentsUrl(PHOTOS_PATH), {
+          method: "PUT",
+          cache: "no-store",
+          headers: Object.assign({ "Content-Type": "application/json" }, authHeaders(token)),
+          body: JSON.stringify(body)
+        });
+      }).then(function (p) {
+        if (p.ok) return p.json();
+        if (p.status === 409 && attempt < 2) { attempt++; return run(); }
+        throw new Error(ghError(p.status));
+      });
+    }
+    return run();
+  }
+  function loadLivePhotos() {
+    return fetch("/photos.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (d) {
+        var slots = normalizePhotoSlots(d);
+        for (var i = 0; i < 2; i++) {
+          photoWork[i].liveImage = slots[i].image;
+          photoWork[i].liveCaption = slots[i].caption;
+          photoWork[i].caption = slots[i].caption;
+        }
+        renderPhotoForm();
+      })
+      .catch(function () {
+        renderPhotoForm();
+      });
+  }
+  photoEl.slots.forEach(function (p, i) {
+    p.file.addEventListener("change", function () {
+      var file = p.file.files && p.file.files[0];
+      p.file.value = "";
+      if (!file) return;
+      var w = photoWork[i];
+      w.optimizing = true;
+      hidePhotoResult();
+      renderPhotoSlot(i);
+      showPhotoResult("info", "사진 최적화 중...");
+      optimizeImageFile(file).then(function (dataUrl) {
+        w.optimizing = false;
+        w.pendingDataUrl = dataUrl;
+        w.previewDataUrl = dataUrl;
+        w.removeImage = false;
+        hidePhotoResult();
+        renderPhotoForm();
+        showToast("사진 " + (i + 1) + " 준비 완료 · 아래 저장을 눌러 주세요");
+      }).catch(function (err) {
+        w.optimizing = false;
+        renderPhotoForm();
+        showPhotoResult("error", (err && err.message) ? err.message : "사진을 처리하지 못했어요.");
+      });
+    });
+    p.reset.addEventListener("click", function () {
+      var w = photoWork[i];
+      if (!w.liveImage && !w.liveCaption && !w.pendingDataUrl && !w.removeImage && !w.caption.trim()) {
+        showToast("이미 기본 사진이에요");
+        return;
+      }
+      w.pendingDataUrl = null;
+      w.previewDataUrl = null;
+      w.removeImage = true;
+      w.caption = "";
+      hidePhotoResult();
+      renderPhotoForm();
+      showToast("기본으로 되돌릴 예정 · 저장을 눌러 주세요");
+    });
+    p.caption.addEventListener("input", function () {
+      photoWork[i].caption = p.caption.value;
+      renderPhotoForm();
+    });
+  });
+  photoEl.saveBtn.addEventListener("click", function () {
+    var token = getToken();
+    if (!token) {
+      showPhotoResult("error", "먼저 아래 'GitHub 연결 설정'에서 토큰을 저장해 주세요.");
+      el.settings.open = true;
+      return;
+    }
+    if (photoWork[0].optimizing || photoWork[1].optimizing) {
+      showPhotoResult("info", "사진 최적화 중... 잠시만 기다려 주세요.");
+      return;
+    }
+    var ts = Date.now();
+    var nowIso = new Date(ts).toISOString();
+    var changes = [{}, {}];
+    var uploads = [];
+    for (var i = 0; i < 2; i++) {
+      var w = photoWork[i];
+      var cap = w.caption.trim();
+      if (w.pendingDataUrl) {
+        changes[i].image = "images/main-photo-" + (i + 1) + ".jpg?v=" + ts;
+        uploads.push(i);
+      } else if (w.removeImage && w.liveImage) {
+        changes[i].image = "";
+      }
+      if (cap !== w.liveCaption) changes[i].caption = cap;
+    }
+    var hasChange = uploads.length > 0 ||
+      changes[0].image !== undefined || changes[1].image !== undefined ||
+      changes[0].caption !== undefined || changes[1].caption !== undefined;
+    if (!hasChange) {
+      showPhotoResult("info", "변경된 사진이나 문구가 없어요.");
+      return;
+    }
+    hidePhotoResult();
+    setPhotoSaving(true);
+    var chain = Promise.resolve();
+    uploads.forEach(function (idx) {
+      chain = chain.then(function () {
+        showPhotoResult("info", "사진 " + (idx + 1) + " 업로드 중...");
+        var b64 = String(photoWork[idx].pendingDataUrl || "").split(",")[1] || "";
+        return ghPutFile(PHOTO_PATHS[idx], token, b64, "중앙 음식 사진 " + (idx + 1) + " 업로드");
+      });
+    });
+    chain.then(function () {
+      showPhotoResult("info", "업로드 중...");
+      return putPhotosJson(token, changes, nowIso);
+    }).then(function () {
+      for (var j = 0; j < 2; j++) {
+        var wj = photoWork[j];
+        if (changes[j].image !== undefined) {
+          wj.liveImage = changes[j].image;
+          wj.pendingDataUrl = null;
+          wj.removeImage = false;
+          if (changes[j].image === "") wj.previewDataUrl = null;
+        }
+        if (changes[j].caption !== undefined) wj.liveCaption = changes[j].caption;
+        if (!wj.liveImage) wj.removeImage = false;
+        wj.caption = wj.liveCaption;
+      }
+      renderPhotoForm();
+      showPhotoResult("success", "저장 완료! 약 1분 내 사이트에 반영됩니다.");
+    }).catch(function (err) {
+      var msg = (err && err.message) ? err.message : "";
+      if (!msg || !/[\uAC00-\uD7AF]/.test(msg)) {
+        msg = "네트워크 연결을 확인하고 다시 시도해 주세요.";
+      }
+      showPhotoResult("error", msg);
+      if (/토큰|권한|저장소/.test(msg)) el.settings.open = true;
+    }).then(function () {
+      setPhotoSaving(false);
+    });
+  });
+
   renderTokenState();
   renderForm();
+  renderPhotoForm();
   loadLiveNotice();
+  loadLivePhotos();
   initAuth();
   setInterval(function () { if (!state.active) renderPreview(); }, 30000);
 })();
