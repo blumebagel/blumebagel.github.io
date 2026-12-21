@@ -3,5 +3,8 @@
   "type": "soldout",
   "badge": "당일 품절",
   "text": "",
-  "soldout_menus": []
+  "soldout_menus": [
+    "제주 쑥 베이글",
+    "감자 치즈 베이글"
+  ]
 }
