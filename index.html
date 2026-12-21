@@ -941,7 +941,7 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
   }
   function availableMenus() {
     const out = soldoutNames();
-    return POPULAR_MENUS.filter(function (name) { return out.indexOf(name) === -1; });
+    return POPULAR_MENUS.filter(function (name) { return out.indexOf(name) === -1; }).slice(0, 2);
   }
   function recommendText(name) {
     return "🥯 " + name;
