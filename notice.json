@@ -3,5 +3,7 @@
   "type": "soldout",
   "badge": "당일 품절",
   "text": "",
-  "soldout_menus": []
+  "soldout_menus": [
+    "리얼 초코 베이글"
+  ]
 }
