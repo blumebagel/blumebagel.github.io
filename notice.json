@@ -3,5 +3,8 @@
   "type": "soldout",
   "badge": "당일 품절",
   "text": "",
-  "soldout_menus": []
+  "soldout_menus": [
+    "통밀 베이글",
+    "소불고기 베이글 샌드위치"
+  ]
 }
