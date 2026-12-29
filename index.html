@@ -214,17 +214,13 @@ body {
   transform-origin: center;
   will-change: transform;
   backface-visibility: visible;
-  animation: partnerBadgeFlip 3.6s ease-in-out infinite;
+  animation: partnerBadgeFlip 3.2s ease-in-out infinite;
 }
 
 @keyframes partnerBadgeFlip {
-  0%, 70% { transform: perspective(200px) rotateY(0deg); }
-  85% { transform: perspective(200px) rotateY(180deg); }
-  100% { transform: perspective(200px) rotateY(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .partner-badge { animation: none !important; }
+  0%, 45% { transform: perspective(200px) rotateY(0deg); }
+  65% { transform: perspective(200px) rotateY(180deg); }
+  85%, 100% { transform: perspective(200px) rotateY(360deg); }
 }
 
 .partner-body {
@@ -460,28 +456,16 @@ body {
   will-change: transform;
 }
 
-.review-strip:hover .review-track,
-.review-strip:active .review-track,
-.review-strip.is-paused .review-track {
+.review-strip:active .review-track {
   animation-play-state: paused;
+}
+@media (hover: hover) {
+  .review-strip:hover .review-track { animation-play-state: paused; }
 }
 
 @keyframes reviewMarquee {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .review-strip {
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-  .review-strip::-webkit-scrollbar { display: none; }
-  .review-track { animation: none !important; transform: none !important; will-change: auto; }
-  .review-card[aria-hidden="true"] { display: none; }
 }
 
 .review-card {
@@ -791,7 +775,7 @@ body {
       <h2 class="section-title">방문자 리뷰</h2>
       <span class="section-count">★ 4.84 · 네이버 9,836+</span>
     </div>
-    <div class="review-strip" aria-label="방문자 리뷰 (자동으로 흐르며, 누르면 멈춤)">
+    <div class="review-strip" aria-label="방문자 리뷰 (자동으로 흐르며, 누르는 동안 멈춤)">
       <div class="review-track">
       <article class="review-card">
         <p class="review-quote">“주말 아침 브런치로 감자 베이컨 수프랑 연어 베이글 샌드위치 세트를 먹었어요. 퍽퍽하지 않고 부드러운 식감이 정말 잘 어울리고, 수프도 진해서 든든했어요.”</p>
@@ -1372,16 +1356,6 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
 })();
 </script>
 <audio id="bgmAudio" src="bgm.mp3" loop preload="none"></audio>
-<script>
-(function initReviewMarquee() {
-  var strip = document.querySelector(".review-strip");
-  if (!strip) return;
-  strip.addEventListener("pointerup", function (e) {
-    if (e.pointerType === "mouse") return;
-    strip.classList.toggle("is-paused");
-  });
-})();
-</script>
 <script>
 (function () {
   var audio = document.getElementById("bgmAudio");
