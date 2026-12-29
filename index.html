@@ -210,6 +210,21 @@ body {
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.1;
+  transform-style: preserve-3d;
+  transform-origin: center;
+  will-change: transform;
+  backface-visibility: visible;
+  animation: partnerBadgeFlip 3.6s ease-in-out infinite;
+}
+
+@keyframes partnerBadgeFlip {
+  0%, 70% { transform: perspective(200px) rotateY(0deg); }
+  85% { transform: perspective(200px) rotateY(180deg); }
+  100% { transform: perspective(200px) rotateY(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .partner-badge { animation: none !important; }
 }
 
 .partner-body {
