@@ -982,7 +982,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
       <h2>본점 품절 (먹깨비 자동 연동)</h2>
       <span class="preview-state" id="soldoutCount">0개 제외</span>
     </div>
-    <p class="hint" style="margin-top:0;">먹깨비에서 품절된 본점 인기 단품 메뉴가 자동으로 반영돼요. 먹깨비에서 자동으로 채워지지만 여기서 직접 체크하거나 해제해도 돼요. 체크한 메뉴는 저장 시 홈페이지 낮 시간대 교차 순환에서 '당일 인기 메뉴'에서는 빠지고 '본점 품절'로 표시돼요. (세트 메뉴는 제외) 공지를 켜 두면 사장님 공지가 우선 표시돼요.</p>
+    <p class="hint" style="margin-top:0;">먹깨비에서 품절된 본점 인기 단품 메뉴가 자동으로 반영돼요. 먹깨비에서 자동으로 채워지지만 여기서 직접 체크하거나 해제해도 돼요. 체크한 메뉴는 저장 시 홈페이지 낮 시간대 교차 순환에서 '당일 인기 메뉴'에서는 빠지고 '품절 안내'로 표시돼요. (세트 메뉴는 제외) 공지를 켜 두면 사장님 공지가 우선 표시돼요.</p>
     <p class="hint" id="soldoutExtraHint" hidden></p>
     <div class="menu-check-list" id="soldoutMenuList"></div>
   </section>
@@ -1163,7 +1163,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
   var OPEN_BADGE = "영업 안내";
   var OPEN_FALLBACK = "🥯 오늘도 정상 영업 중입니다 (09:00–18:00)";
   var RECOMMEND_BADGE = "당일 인기";
-  var MAIN_SOLD_BADGE = "본점 품절";
+  var MAIN_SOLD_BADGE = "품절 안내";
   var WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,weather_code&timezone=Asia/Seoul";
   var WEATHER_KEY = "blume_weather_v1";
   var WEATHER_TTL = 20 * 60 * 1000;
@@ -1361,7 +1361,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
     return measureCtx.measureText(text).width;
   }
   function fitSoldoutText(names) {
-    var prefix = "현재 품절: ";
+    var prefix = "본점: ";
     var n = names.length;
     var full = prefix + names.join(", ");
     var max = el.text.clientWidth - 1;
@@ -1372,7 +1372,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
     }
     var one = prefix + names[0] + (n > 1 ? " 외 " + (n - 1) + "종" : "");
     if (measureTextWidth(one) <= max) return one;
-    return "품절 메뉴 " + n + "종";
+    return "본점 품절 메뉴 " + n + "종";
   }
   function previewSlides() {
     var slides = [{ badge: OPEN_BADGE, text: weatherText(), holiday: false }];
@@ -1638,7 +1638,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
       el.previewState.textContent = "자동 표시";
       el.previewState.classList.add("is-auto");
       var soldoutN = state.soldout_menus.length + state.soldout_extra.length;
-      el.previewHint.textContent = "지금은 영업시간(09:00–18:00)이라 공지를 꺼도 낮에는 '영업 안내'(제주 날씨·정상 영업, 월·화요일은 노형점 휴무 표기), '당일 인기'(인기 단품 메뉴 한 가지씩 순환)" + (soldoutN ? ", '본점 품절'(체크한 본점 품절 메뉴 " + soldoutN + "개)" : "") + "가 5초 간격으로 번갈아 자동 표시돼요." + (soldoutN ? " 본점 품절 메뉴는 당일 인기 메뉴에서 빠져요." : "") + " 사장님 공지를 켜면 그 공지가 우선 표시돼요.";
+      el.previewHint.textContent = "지금은 영업시간(09:00–18:00)이라 공지를 꺼도 낮에는 '영업 안내'(제주 날씨·정상 영업, 월·화요일은 노형점 휴무 표기), '당일 인기'(인기 단품 메뉴 한 가지씩 순환)" + (soldoutN ? ", '품절 안내'(체크한 본점 품절 메뉴 " + soldoutN + "개)" : "") + "가 5초 간격으로 번갈아 자동 표시돼요." + (soldoutN ? " 본점 품절 메뉴는 당일 인기 메뉴에서 빠져요." : "") + " 사장님 공지를 켜면 그 공지가 우선 표시돼요.";
     }
     updateDashBadges();
   }
@@ -1715,7 +1715,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
     el.soldoutCount.classList.toggle("is-hold", (n + extra) > 0);
     if (el.soldoutExtraHint) {
       el.soldoutExtraHint.hidden = extra === 0;
-      el.soldoutExtraHint.textContent = extra ? "먹깨비 동기화로 들어온 기타 품절 메뉴 " + extra + "종도 '본점 품절'에 함께 표시돼요. (저장해도 유지)" : "";
+      el.soldoutExtraHint.textContent = extra ? "먹깨비 동기화로 들어온 기타 품절 메뉴 " + extra + "종도 '품절 안내'에 함께 표시돼요. (저장해도 유지)" : "";
     }
   }
 
@@ -1723,7 +1723,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
     el.active.checked = state.active;
     el.toggleSub.textContent = state.active
       ? "켜짐 · 저장하면 홈페이지에 공지가 표시돼요."
-      : "꺼짐 · 낮(09:00–18:00)에는 제주 날씨·정상 영업 안내(월·화 노형점 휴무 포함), 당일 인기 메뉴, 본점 품절이 번갈아, 밤에는 영업종료 안내가 자동으로 표시돼요.";
+      : "꺼짐 · 낮(09:00–18:00)에는 제주 날씨·정상 영업 안내(월·화 노형점 휴무 포함), 당일 인기 메뉴, 품절 안내가 번갈아, 밤에는 영업종료 안내가 자동으로 표시돼요.";
     el.segBtns.forEach(function (b) {
       var on = b.getAttribute("data-type") === state.type;
       b.classList.toggle("is-active", on);
