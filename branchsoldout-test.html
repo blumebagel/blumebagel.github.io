@@ -7,7 +7,7 @@ function makeHtml(day, payload) {
   var code = SRC.replace('fetch("/notice.json?t=" + Date.now(), { cache: "no-store" })', 'Promise.resolve({ ok: true, json: function () { return Promise.resolve(window.__PAYLOAD); } })');
   code = code.replace('const ROTATE_MS = 5000;', 'const ROTATE_MS = 100;');
   code = code.replace('const FADE_MS = 240;', 'const FADE_MS = 5;');
-  code = code.replace('const day = kstNow().getDay();', 'const day = window.__DAY;');
+  code = code.split('const day = kstNow().getDay();').join('const day = window.__DAY;');
   return '<!doctype html><meta charset="utf-8"><style>#noticeText{display:block;width:340px;white-space:nowrap;overflow:hidden} #noticeBar{display:flex;gap:6px}</style><div id="noticeBar" style="display:flex"><span id="noticeBadge"></span><span id="noticeText"></span></div><script>window.__DAY='+day+';window.__PAYLOAD='+JSON.stringify(payload)+';<\/script><script>'+code+'<\/script>';
 }
 function run(day, payload) {
