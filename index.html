@@ -1074,7 +1074,7 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
   const OPEN_BADGE = "영업 안내";
   const OPEN_FALLBACK = "🥯 오늘도 정상 영업 중입니다 (09:00–18:00)";
   const RECOMMEND_BADGE = "당일 인기";
-  const MAIN_SOLD_BADGE = "본점 품절";
+  const MAIN_SOLD_BADGE = "품절 안내";
   const WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,weather_code&timezone=Asia/Seoul";
   const WEATHER_KEY = "blume_weather_v1";
   const WEATHER_TTL = 20 * 60 * 1000;
@@ -1181,7 +1181,7 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     return measureCtx.measureText(text).width;
   }
   function fitSoldoutText(names) {
-    const prefix = "현재 품절: ";
+    const prefix = "본점: ";
     const n = names.length;
     const full = prefix + names.join(", ");
     const max = textEl.clientWidth - 1;
@@ -1192,7 +1192,7 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     }
     const one = prefix + names[0] + (n > 1 ? " 외 " + (n - 1) + "종" : "");
     if (measureTextWidth(one) <= max) return one;
-    return "품절 메뉴 " + n + "종";
+    return "본점 품절 메뉴 " + n + "종";
   }
   function soldoutSlide() {
     const names = soldoutNames();
