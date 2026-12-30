@@ -386,24 +386,6 @@ input::placeholder { color: var(--ink-muted); opacity: 0.7; font-weight: 500; }
 }
 .menu-check.is-checked .menu-check-tag { display: inline; }
 .menu-check:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.nh-add-row { display: flex; gap: 6px; margin-top: 10px; }
-.nh-add-row input { flex: 1; min-width: 0; }
-.nh-add-row .ghost-btn { min-height: 44px; padding: 0 14px; font-size: 0.84rem; }
-.nh-tools { display: flex; justify-content: flex-end; margin-top: 2px; }
-.nh-tools .text-btn { min-height: 44px; padding: 8px 6px; }
-.menu-check .nh-del-btn {
-  margin-left: 6px;
-  flex-shrink: 0;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--ink-muted);
-  font-family: var(--font);
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 6px 9px;
-  border-radius: 8px;
-  cursor: pointer;
-}
 
 .save-btn {
   width: 100%;
@@ -1000,27 +982,9 @@ details.settings[open] .chev { transform: rotate(90deg); }
       <h2>본점 품절 (먹깨비 자동 연동)</h2>
       <span class="preview-state" id="soldoutCount">0개 제외</span>
     </div>
-    <p class="hint" style="margin-top:0;">먹깨비에서 품절된 본점 인기 단품 메뉴가 자동으로 반영돼요. 필요할 때는 여기서 직접 체크하거나 해제해도 돼요. 체크한 메뉴는 저장 시 홈페이지 낮 시간대 교차 순환에서 '당일 인기 메뉴'에서는 빠지고 '본점 품절'로 표시돼요. (세트 메뉴는 제외) 공지를 켜 두면 사장님 공지가 우선 표시돼요.</p>
+    <p class="hint" style="margin-top:0;">먹깨비에서 품절된 본점 인기 단품 메뉴가 자동으로 반영돼요. 먹깨비에서 자동으로 채워지지만 여기서 직접 체크하거나 해제해도 돼요. 체크한 메뉴는 저장 시 홈페이지 낮 시간대 교차 순환에서 '당일 인기 메뉴'에서는 빠지고 '본점 품절'로 표시돼요. (세트 메뉴는 제외) 공지를 켜 두면 사장님 공지가 우선 표시돼요.</p>
     <p class="hint" id="soldoutExtraHint" hidden></p>
     <div class="menu-check-list" id="soldoutMenuList"></div>
-  </section>
-
-  <section class="card" aria-label="노형점 품절 (직접 체크)">
-    <div class="card-head">
-      <h2>노형점 품절 (직접 체크)</h2>
-      <span class="preview-state" id="nohyeongCount">0개 품절</span>
-    </div>
-    <p class="hint" style="margin-top:0;">노형점은 직접 체크한 메뉴만 저장 시 홈페이지 낮 시간대 순환 배너에 '노형점 품절'로 표시돼요. 노형점 휴무일(월·화요일)에는 자동으로 숨겨져요.</p>
-    <p class="hint" id="nohyeongExtraHint" hidden></p>
-    <div class="menu-check-list" id="nohyeongMenuList"></div>
-    <div class="nh-add-row">
-      <input id="nohyeongAddInput" type="text" maxlength="40" placeholder="예: 토마토 페퍼로니 베이글" autocomplete="off">
-      <button type="button" class="ghost-btn" id="nohyeongAddBtn">추가</button>
-    </div>
-    <p class="hint">목록에 없는 메뉴는 이름을 직접 넣어 추가할 수 있어요.</p>
-    <div class="nh-tools">
-      <button type="button" class="text-btn" id="nohyeongClearBtn">전체 해제</button>
-    </div>
   </section>
 
   <section aria-label="저장">
@@ -1200,7 +1164,6 @@ details.settings[open] .chev { transform: rotate(90deg); }
   var OPEN_FALLBACK = "🥯 오늘도 정상 영업 중입니다 (09:00–18:00)";
   var RECOMMEND_BADGE = "당일 인기";
   var MAIN_SOLD_BADGE = "본점 품절";
-  var NOHYEONG_SOLD_BADGE = "노형점 품절";
   var WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,weather_code&timezone=Asia/Seoul";
   var WEATHER_KEY = "blume_weather_v1";
   var WEATHER_TTL = 20 * 60 * 1000;
@@ -1222,8 +1185,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
   ];
   var RECOMMENDED_LEN = 25;
 
-  var state = { active: false, type: "soldout", badge: "당일 품절", text: "", soldout_menus: [], soldout_extra: [], nohyeong_soldout_menus: [], nohyeong_extra: [] };
-  var liveNoticeRaw = null;
+  var state = { active: false, type: "soldout", badge: "당일 품절", text: "", soldout_menus: [], soldout_extra: [] };
 
   var el = {
     bar: document.getElementById("noticeBar"),
@@ -1233,12 +1195,6 @@ details.settings[open] .chev { transform: rotate(90deg); }
     soldoutList: document.getElementById("soldoutMenuList"),
     soldoutCount: document.getElementById("soldoutCount"),
     soldoutExtraHint: document.getElementById("soldoutExtraHint"),
-    nohyeongList: document.getElementById("nohyeongMenuList"),
-    nohyeongCount: document.getElementById("nohyeongCount"),
-    nohyeongExtraHint: document.getElementById("nohyeongExtraHint"),
-    nohyeongAddInput: document.getElementById("nohyeongAddInput"),
-    nohyeongAddBtn: document.getElementById("nohyeongAddBtn"),
-    nohyeongClearBtn: document.getElementById("nohyeongClearBtn"),
     previewState: document.getElementById("previewState"),
     previewHint: document.getElementById("previewHint"),
     active: document.getElementById("active"),
@@ -1379,10 +1335,6 @@ details.settings[open] .chev { transform: rotate(90deg); }
     if (code >= 95) return { emoji: "⛈️", label: "뇌우" };
     return { emoji: "🌤️", label: "맑음" };
   }
-  function isNohyeongClosedDay() {
-    var day = kstNow().getDay();
-    return day === 1 || day === 2;
-  }
   function weatherText() {
     var day = kstNow().getDay();
     var nohyeongClosed = day === 1 || day === 2;
@@ -1430,10 +1382,6 @@ details.settings[open] .chev { transform: rotate(90deg); }
     var allSold = state.soldout_menus.concat(state.soldout_extra);
     if (allSold.length) {
       slides.push({ badge: MAIN_SOLD_BADGE, text: fitSoldoutText(allSold), holiday: true });
-    }
-    var allNohyeong = state.nohyeong_soldout_menus.concat(state.nohyeong_extra);
-    if (allNohyeong.length && !isNohyeongClosedDay()) {
-      slides.push({ badge: NOHYEONG_SOLD_BADGE, text: fitSoldoutText(allNohyeong), holiday: true });
     }
     return slides;
   }
@@ -1690,9 +1638,7 @@ details.settings[open] .chev { transform: rotate(90deg); }
       el.previewState.textContent = "자동 표시";
       el.previewState.classList.add("is-auto");
       var soldoutN = state.soldout_menus.length + state.soldout_extra.length;
-      var nhN = state.nohyeong_soldout_menus.length + state.nohyeong_extra.length;
-      var nhClosed = isNohyeongClosedDay();
-      el.previewHint.textContent = "지금은 영업시간(09:00–18:00)이라 공지를 꺼도 낮에는 '영업 안내'(제주 날씨·정상 영업, 월·화요일은 노형점 휴무 표기), '당일 인기'(인기 단품 메뉴 한 가지씩 순환)" + (soldoutN ? ", '본점 품절'(체크한 본점 품절 메뉴 " + soldoutN + "개)" : "") + (nhN && !nhClosed ? ", '노형점 품절'(체크한 노형점 품절 메뉴 " + nhN + "개)" : "") + "가 5초 간격으로 번갈아 자동 표시돼요." + (nhN && nhClosed ? " 오늘은 노형점 휴무일(월·화)이라 노형점 품절은 자동으로 숨겨져요." : "") + (soldoutN ? " 본점 품절 메뉴는 당일 인기 메뉴에서 빠져요." : "") + " 사장님 공지를 켜면 그 공지가 우선 표시돼요.";
+      el.previewHint.textContent = "지금은 영업시간(09:00–18:00)이라 공지를 꺼도 낮에는 '영업 안내'(제주 날씨·정상 영업, 월·화요일은 노형점 휴무 표기), '당일 인기'(인기 단품 메뉴 한 가지씩 순환)" + (soldoutN ? ", '본점 품절'(체크한 본점 품절 메뉴 " + soldoutN + "개)" : "") + "가 5초 간격으로 번갈아 자동 표시돼요." + (soldoutN ? " 본점 품절 메뉴는 당일 인기 메뉴에서 빠져요." : "") + " 사장님 공지를 켜면 그 공지가 우선 표시돼요.";
     }
     updateDashBadges();
   }
@@ -1773,122 +1719,11 @@ details.settings[open] .chev { transform: rotate(90deg); }
     }
   }
 
-  function renderNohyeongMenus() {
-    el.nohyeongList.innerHTML = "";
-    POPULAR_MENUS.forEach(function (name) {
-      var checked = state.nohyeong_soldout_menus.indexOf(name) !== -1;
-      var label = document.createElement("label");
-      label.className = "menu-check" + (checked ? " is-checked" : "");
-      var input = document.createElement("input");
-      input.type = "checkbox";
-      input.value = name;
-      input.checked = checked;
-      input.addEventListener("change", function () {
-        if (input.checked) {
-          if (state.nohyeong_soldout_menus.indexOf(name) === -1) state.nohyeong_soldout_menus.push(name);
-        } else {
-          state.nohyeong_soldout_menus = state.nohyeong_soldout_menus.filter(function (n) { return n !== name; });
-        }
-        label.classList.toggle("is-checked", input.checked);
-        renderNohyeongCount();
-        renderPreview();
-      });
-      var span = document.createElement("span");
-      span.textContent = name;
-      var tag = document.createElement("span");
-      tag.className = "menu-check-tag";
-      tag.textContent = "품절 표시";
-      label.appendChild(input);
-      label.appendChild(span);
-      label.appendChild(tag);
-      el.nohyeongList.appendChild(label);
-    });
-    state.nohyeong_extra.forEach(function (name) {
-      var row = document.createElement("div");
-      row.className = "menu-check is-checked";
-      var input = document.createElement("input");
-      input.type = "checkbox";
-      input.value = name;
-      input.checked = true;
-      input.setAttribute("aria-label", name + " 품절 표시");
-      input.addEventListener("change", function () {
-        if (!input.checked) {
-          state.nohyeong_extra = state.nohyeong_extra.filter(function (n) { return n !== name; });
-          renderNohyeongMenus();
-          renderPreview();
-        }
-      });
-      var span = document.createElement("span");
-      span.textContent = name;
-      var tag = document.createElement("span");
-      tag.className = "menu-check-tag";
-      tag.textContent = "직접 추가";
-      var del = document.createElement("button");
-      del.type = "button";
-      del.className = "nh-del-btn";
-      del.textContent = "삭제";
-      del.addEventListener("click", function () {
-        state.nohyeong_extra = state.nohyeong_extra.filter(function (n) { return n !== name; });
-        renderNohyeongMenus();
-        renderPreview();
-      });
-      row.appendChild(input);
-      row.appendChild(span);
-      row.appendChild(tag);
-      row.appendChild(del);
-      el.nohyeongList.appendChild(row);
-    });
-    renderNohyeongCount();
-  }
-
-  function renderNohyeongCount() {
-    var n = state.nohyeong_soldout_menus.length;
-    var extra = state.nohyeong_extra.length;
-    el.nohyeongCount.textContent = (n + extra) + "개 품절";
-    el.nohyeongCount.classList.toggle("is-hold", (n + extra) > 0);
-    if (el.nohyeongExtraHint) {
-      el.nohyeongExtraHint.hidden = extra === 0;
-      el.nohyeongExtraHint.textContent = extra ? "직접 추가한 메뉴 " + extra + "종도 '노형점 품절'에 함께 표시돼요. (저장해도 유지)" : "";
-    }
-  }
-
-  function addNohyeongMenu() {
-    var raw = (el.nohyeongAddInput.value || "").replace(/\s+/g, " ").trim();
-    if (!raw) {
-      showToast("품절 메뉴 이름을 입력해 주세요");
-      try { el.nohyeongAddInput.focus(); } catch (e) {}
-      return;
-    }
-    var isPopular = POPULAR_MENUS.indexOf(raw) !== -1;
-    var list = isPopular ? state.nohyeong_soldout_menus : state.nohyeong_extra;
-    if (list.indexOf(raw) !== -1) {
-      showToast("이미 목록에 있는 메뉴예요");
-      return;
-    }
-    list.push(raw);
-    el.nohyeongAddInput.value = "";
-    renderNohyeongMenus();
-    renderPreview();
-    showToast("'" + raw + "' 추가했어요 · 저장해야 반영돼요");
-  }
-
-  function clearNohyeongMenus() {
-    if (!state.nohyeong_soldout_menus.length && !state.nohyeong_extra.length) {
-      showToast("해제할 노형점 품절 메뉴가 없어요");
-      return;
-    }
-    state.nohyeong_soldout_menus = [];
-    state.nohyeong_extra = [];
-    renderNohyeongMenus();
-    renderPreview();
-    showToast("노형점 품절을 모두 해제했어요 · 저장해야 반영돼요");
-  }
-
   function renderForm() {
     el.active.checked = state.active;
     el.toggleSub.textContent = state.active
       ? "켜짐 · 저장하면 홈페이지에 공지가 표시돼요."
-      : "꺼짐 · 낮(09:00–18:00)에는 제주 날씨·정상 영업 안내(월·화 노형점 휴무 포함), 당일 인기 메뉴, 품절 안내가 번갈아, 밤에는 영업종료 안내가 자동으로 표시돼요.";
+      : "꺼짐 · 낮(09:00–18:00)에는 제주 날씨·정상 영업 안내(월·화 노형점 휴무 포함), 당일 인기 메뉴, 본점 품절이 번갈아, 밤에는 영업종료 안내가 자동으로 표시돼요.";
     el.segBtns.forEach(function (b) {
       var on = b.getAttribute("data-type") === state.type;
       b.classList.toggle("is-active", on);
@@ -1899,7 +1734,6 @@ details.settings[open] .chev { transform: rotate(90deg); }
     renderCount();
     renderChips();
     renderSoldoutMenus();
-    renderNohyeongMenus();
     renderPreview();
   }
 
@@ -1946,12 +1780,6 @@ details.settings[open] .chev { transform: rotate(90deg); }
     renderChips();
     renderPreview();
   });
-
-  if (el.nohyeongAddBtn) el.nohyeongAddBtn.addEventListener("click", addNohyeongMenu);
-  if (el.nohyeongAddInput) el.nohyeongAddInput.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") { e.preventDefault(); addNohyeongMenu(); }
-  });
-  if (el.nohyeongClearBtn) el.nohyeongClearBtn.addEventListener("click", clearNohyeongMenus);
 
   /* ---------- token ---------- */
   el.toggleTokenBtn.addEventListener("click", function () {
@@ -2021,10 +1849,8 @@ details.settings[open] .chev { transform: rotate(90deg); }
   }
   function commitMessage(p) {
     var soldoutN = (p && Array.isArray(p.soldout_menus)) ? p.soldout_menus.length : 0;
-    var nohyeongN = (p && Array.isArray(p.nohyeong_soldout_menus)) ? p.nohyeong_soldout_menus.length : 0;
     var msg = p.active ? "공지 업데이트: " + p.badge + " - " + p.text : "공지 끄기";
     if (soldoutN) msg += " · 본점 품절 " + soldoutN + "개";
-    if (nohyeongN) msg += " · 노형점 품절 " + nohyeongN + "개";
     return msg.slice(0, 120);
   }
 
@@ -2083,14 +1909,8 @@ details.settings[open] .chev { transform: rotate(90deg); }
       type: state.type,
       badge: state.badge.trim() || TYPE_INFO[state.type].badge,
       text: state.text.trim(),
-      soldout_menus: state.soldout_menus.concat(state.soldout_extra),
-      nohyeong_soldout_menus: state.nohyeong_soldout_menus.concat(state.nohyeong_extra)
+      soldout_menus: state.soldout_menus.concat(state.soldout_extra)
     };
-    if (liveNoticeRaw && typeof liveNoticeRaw === "object") {
-      Object.keys(liveNoticeRaw).forEach(function (k) {
-        if (!(k in payload)) payload[k] = liveNoticeRaw[k];
-      });
-    }
     if (payload.active && !payload.text) {
       showResult("error", "공지 내용을 입력해 주세요.");
       el.textInput.focus();
@@ -2103,9 +1923,6 @@ details.settings[open] .chev { transform: rotate(90deg); }
       state.text = payload.text;
       state.soldout_menus = payload.soldout_menus.filter(function (n) { return POPULAR_MENUS.indexOf(n) !== -1; });
       state.soldout_extra = payload.soldout_menus.filter(function (n) { return POPULAR_MENUS.indexOf(n) === -1; });
-      state.nohyeong_soldout_menus = payload.nohyeong_soldout_menus.filter(function (n) { return POPULAR_MENUS.indexOf(n) !== -1; });
-      state.nohyeong_extra = payload.nohyeong_soldout_menus.filter(function (n) { return POPULAR_MENUS.indexOf(n) === -1; });
-      liveNoticeRaw = Object.assign({}, liveNoticeRaw || {}, payload);
       renderForm();
       showResult("success", "반영 요청 완료! 약 30초~1분 뒤 홈페이지에 적용됩니다");
     }).catch(function (err) {
@@ -2142,13 +1959,6 @@ details.settings[open] .chev { transform: rotate(90deg); }
         }).map(function (n) { return n.trim(); }) : [];
         state.soldout_menus = liveSold.filter(function (n) { return POPULAR_MENUS.indexOf(n) !== -1; });
         state.soldout_extra = liveSold.filter(function (n) { return POPULAR_MENUS.indexOf(n) === -1; });
-        liveNoticeRaw = (d && typeof d === "object") ? d : null;
-        var liveNh = (d && Array.isArray(d.nohyeong_soldout_menus)) ? d.nohyeong_soldout_menus.filter(function (n) {
-          return typeof n === "string" && n.trim() !== "";
-        }).map(function (n) { return n.trim(); }) : [];
-        liveNh = liveNh.filter(function (n, i, arr) { return arr.indexOf(n) === i; });
-        state.nohyeong_soldout_menus = liveNh.filter(function (n) { return POPULAR_MENUS.indexOf(n) !== -1; });
-        state.nohyeong_extra = liveNh.filter(function (n) { return POPULAR_MENUS.indexOf(n) === -1; });
         renderForm();
       })
       .catch(function () {
