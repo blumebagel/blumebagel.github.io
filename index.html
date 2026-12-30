@@ -1075,7 +1075,6 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
   const OPEN_FALLBACK = "🥯 오늘도 정상 영업 중입니다 (09:00–18:00)";
   const RECOMMEND_BADGE = "당일 인기";
   const MAIN_SOLD_BADGE = "본점 품절";
-  const NOHYEONG_SOLD_BADGE = "노형점 품절";
   const WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,weather_code&timezone=Asia/Seoul";
   const WEATHER_KEY = "blume_weather_v1";
   const WEATHER_TTL = 20 * 60 * 1000;
@@ -1166,21 +1165,6 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     }
     return out;
   }
-  function nohyeongSoldoutNames() {
-    const list = (notice && Array.isArray(notice.nohyeong_soldout_menus)) ? notice.nohyeong_soldout_menus : [];
-    const out = [];
-    for (let i = 0; i < list.length; i++) {
-      if (typeof list[i] === "string") {
-        const nm = list[i].trim();
-        if (nm && out.indexOf(nm) === -1) out.push(nm);
-      }
-    }
-    return out;
-  }
-  function isNohyeongClosedDay() {
-    const day = kstNow().getDay();
-    return day === 1 || day === 2;
-  }
   function availableMenus() {
     const out = soldoutNames();
     return POPULAR_MENUS.filter(function (name) { return out.indexOf(name) === -1; }).slice(0, 2);
@@ -1215,12 +1199,6 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     if (!names.length) return null;
     return { badge: MAIN_SOLD_BADGE, text: fitSoldoutText(names), holiday: true };
   }
-  function nohyeongSoldoutSlide() {
-    if (isNohyeongClosedDay()) return null;
-    const names = nohyeongSoldoutNames();
-    if (!names.length) return null;
-    return { badge: NOHYEONG_SOLD_BADGE, text: fitSoldoutText(names), holiday: true };
-  }
   function openSlides() {
     const slides = [{ badge: OPEN_BADGE, text: weatherText(), holiday: false }];
     const menus = availableMenus();
@@ -1229,8 +1207,6 @@ const MENU = [{"cat": "SET MENU", "name": "베이글 + 크림치즈 + 아메리�
     }
     const so = soldoutSlide();
     if (so) slides.push(so);
-    const nso = nohyeongSoldoutSlide();
-    if (nso) slides.push(nso);
     return slides;
   }
   function ensureWeather() {
