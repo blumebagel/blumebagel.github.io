@@ -3,5 +3,7 @@
   "type": "soldout",
   "badge": "당일 품절",
   "text": "",
-  "soldout_menus": []
+  "soldout_menus": [
+    "무화과 베이글"
+  ]
 }
